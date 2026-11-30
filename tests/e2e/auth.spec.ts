@@ -8,11 +8,10 @@ test.describe("Authentication", () => {
     await page.goto("/login");
 
     await expect(page).toHaveTitle(/YETAF/);
-    await expect(page.getByRole("heading", { name: /Clear direction/i })).toBeVisible();
-    await expect(page.getByRole("heading", { name: /Sign in/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Welcome back/i })).toBeVisible();
     await expect(page.getByLabel(/Corporate email/i)).toBeVisible();
     await expect(page.getByLabel(/Password/i)).toBeVisible();
-    await expect(page.getByRole("link", { name: /Forgot access/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Forgot your password/i })).toBeVisible();
   });
 
   test("rejects invalid credentials and shows error", async ({ page }) => {
@@ -21,7 +20,7 @@ test.describe("Authentication", () => {
     await page.getByLabel(/Password/i).fill("wrong-password");
     await page.getByRole("button", { name: /Sign in securely/i }).click();
 
-    await expect(page.getByText(/Invalid email or password/i)).toBeVisible();
+    await expect(page.getByText(/Email or password is incorrect./i)).toBeVisible();
     await expect(page).toHaveURL("/login");
   });
 
