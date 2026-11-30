@@ -263,18 +263,18 @@
   --color-indigo-900: var(--primary);
   --color-indigo-950: var(--primary);
 
-  /* Brand scale — same indigo as primary. */
+  /* Brand scale — proper contrast steps for gold: light tints for badges, dark shades for text. */
   --color-brand-50: color-mix(in srgb, var(--primary) 12%, var(--card));
   --color-brand-100: color-mix(in srgb, var(--primary) 20%, var(--card));
   --color-brand-200: color-mix(in srgb, var(--primary) 35%, var(--card));
   --color-brand-300: color-mix(in srgb, var(--primary) 55%, var(--card));
   --color-brand-400: color-mix(in srgb, var(--primary) 70%, var(--card));
   --color-brand-500: var(--primary);
-  --color-brand-600: var(--primary);
-  --color-brand-700: var(--primary);
-  --color-brand-800: var(--primary);
-  --color-brand-900: var(--primary);
-  --color-brand-950: var(--primary);
+  --color-brand-600: color-mix(in srgb, var(--primary) 85%, #2A1E00);
+  --color-brand-700: color-mix(in srgb, var(--primary) 92%, #2A1E00);
+  --color-brand-800: color-mix(in srgb, var(--primary) 96%, #2A1E00);
+  --color-brand-900: #2A1E00;
+  --color-brand-950: #1A1508;
 
   /* Sidebar light-theme surface colours — resolve bg-sidebar-light-bg / text-sidebar-light-* etc. */
   --color-sidebar-light-bg: var(--sidebar-light-bg);
@@ -304,7 +304,7 @@
   --popover-foreground: #14273D;
 
   --primary: #C69B43;
-  --primary-foreground: #765510;
+  --primary-foreground: #2A1E00;
 
   --secondary: #F1F4F8;
   --secondary-foreground: #14273D;
@@ -314,7 +314,7 @@
 
   --accent: #C69B43;
   --accent-strong: #765510;
-  --accent-foreground: #765510;
+  --accent-foreground: #2A1E00;
 
   --destructive: #DC2626;
   --destructive-foreground: #FFFFFF;
