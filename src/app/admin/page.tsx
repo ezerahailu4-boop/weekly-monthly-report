@@ -72,10 +72,13 @@ export default async function AdminPage({
       : "analytics";
 
   // Super admin selects which company to manage; others see their own.
-  const selectedCompanyId =
+  // An empty string company_id (e.g. from ?company_id=) is treated as "not provided".
+  const rawCompanyId =
     isSuperAdmin && typeof params.company_id === "string"
-      ? params.company_id
-      : user.company_id ?? null;
+      ? params.company_id || null
+      : null;
+
+  const selectedCompanyId = rawCompanyId ?? (user.company_id ?? null);
 
   // Super admins can assign any active company; admins can see their own company assignment.
   const companyRows =
