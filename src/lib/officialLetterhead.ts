@@ -42,8 +42,9 @@ export function getCompanyLogoBuffer(): Buffer | null {
  * otherwise falls back to Playwright's bundled Chromium (local dev).
  */
 export async function launchChromium() {
-  // This shared module is also imported by server-rendered pages. Load
-  // Playwright only when a PDF export actually launches Chromium.
+  // Keep Playwright out of ordinary server-rendered pages. This module also
+  // provides shared letterhead helpers used by the dashboard through the
+  // warnings module, while Chromium is only needed when generating a PDF.
   const { chromium } = await import("playwright-core");
   try {
     const exePath = await Chromium.executablePath();

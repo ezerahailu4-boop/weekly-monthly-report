@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import {
   Area,
   AreaChart,
@@ -8,6 +9,8 @@ import {
   CartesianGrid,
   Cell,
   Legend,
+  Line,
+  LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -17,7 +20,12 @@ import {
 } from "recharts";
 import type { ReportRow } from "@/types/report";
 import { Badge } from "@/components/ui";
-import { IconBarChart, IconBuilding, IconLayers, IconTrendingUp } from "@/components/Icons";
+import {
+  IconBarChart,
+  IconBuilding,
+  IconLayers,
+  IconTrendingUp,
+} from "@/components/Icons";
 
 interface DashboardChartsProps {
   reports: ReportRow[];
@@ -27,20 +35,29 @@ interface DashboardChartsProps {
   monthPeriod: { start: string; end: string };
 }
 
-const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const chartTooltipStyle: React.CSSProperties = {
+const SHORT_MONTHS = [
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+
+const tooltipStyle: React.CSSProperties = {
   backgroundColor: "var(--card)",
   border: "1px solid var(--border)",
-  borderRadius: "12px",
-  color: "var(--foreground)",
-  fontSize: "12px",
-  padding: "9px 12px",
-  boxShadow: "0 12px 32px rgb(0 0 0 / 0.12)",
-};
-const chartLegendStyle: React.CSSProperties = {
+  borderRadius: "10px",
   color: "var(--muted-foreground)",
-  fontSize: "11px",
-  paddingTop: "6px",
+  fontSize: "12px",
+  padding: "10px 14px",
+  boxShadow: "0 8px 24px -4px rgba(0,0,0,0.08)",
+};
+
+/* Distinct, accessible palette — indigo brand as the single accent. */
+const CHART_COLORS = {
+  primary: "var(--brand)",           // indigo
+  primaryLight: "color-mix(in srgb, var(--brand) 35%, var(--card))",
+  secondary: "var(--muted-foreground)",
+  success: "var(--success-text)",
+  warning: "var(--warning-text)",
+  surface: "var(--border)",
 };
 
 function parseYmd(value: string): Date {
@@ -78,210 +95,312 @@ function hasFiledReport(
   );
 }
 
-export function DashboardCharts({ reports, employees, asOfDate, weekPeriod, monthPeriod }: DashboardChartsProps) {
-  const filed = reports.filter((report) => report.status !== "draft");
-  const drafts = reports.filter((report) => report.status === "draft").length;
-  const awaitingReview = reports.filter((report) => report.status === "submitted").length;
-  const reviewed = reports.filter((report) => report.status === "reviewed").length;
+export interface StatusChartProps {
+  submitted: number;
+  awaitingReview: number;
+  drafts: number;
+}
 
-  const asOf = parseYmd(asOfDate);
-  const weeklyBuckets = Array.from({ length: 8 }, (_, index) => {
-    const monday = weekStart(asOf);
-    monday.setUTCDate(monday.getUTCDate() - (7 - index) * 7);
-    const start = ymd(monday);
-    return { key: start, week: weekLabel(monday), weekly: 0, monthly: 0 };
-  });
-  const weeklyIndex = new Map(weeklyBuckets.map((bucket, index) => [bucket.key, index]));
-  for (const report of filed) {
-    const index = weeklyIndex.get(ymd(weekStart(parseYmd(report.created_at))));
-    if (index !== undefined) weeklyBuckets[index][report.report_type === "weekly" ? "weekly" : "monthly"] += 1;
-  }
-
-  const statusData = [
-    { name: "Reviewed", value: reviewed, color: "var(--brand)" },
-    { name: "Awaiting review", value: awaitingReview, color: "var(--accent)" },
-    { name: "Draft", value: drafts, color: "var(--muted-foreground)" },
+export function StatusChart({ submitted, awaitingReview, drafts }: StatusChartProps) {
+  const total = submitted + awaitingReview + drafts;
+  const data = [
+    { name: "Submitted", value: submitted, color: CHART_COLORS.success },
+    { name: "Awaiting review", value: awaitingReview, color: CHART_COLORS.warning },
+    { name: "Draft", value: drafts, color: CHART_COLORS.secondary },
   ].filter((item) => item.value > 0);
-  const statusTotal = statusData.reduce((sum, item) => sum + item.value, 0);
-
-  const monthBuckets = Array.from({ length: 6 }, (_, index) => {
-    const month = new Date(Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth() - (5 - index), 1));
-    return {
-      key: `${month.getUTCFullYear()}-${String(month.getUTCMonth() + 1).padStart(2, "0")}`,
-      month: `${SHORT_MONTHS[month.getUTCMonth()]} ${String(month.getUTCFullYear()).slice(-2)}`,
-      count: 0,
-    };
-  });
-  const monthIndex = new Map(monthBuckets.map((bucket, index) => [bucket.key, index]));
-  for (const report of filed) {
-    const date = parseYmd(report.created_at);
-    const key = `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
-    const index = monthIndex.get(key);
-    if (index !== undefined) monthBuckets[index].count += 1;
-  }
-
-  const departmentMap = new Map<string, { expected: number; filed: number }>();
-  for (const employee of employees) {
-    const department = employee.department?.trim() || "Unassigned";
-    const counts = departmentMap.get(department) || { expected: 0, filed: 0 };
-    counts.expected += 2;
-    if (hasFiledReport(reports, employee.id, "weekly", weekPeriod)) counts.filed += 1;
-    if (hasFiledReport(reports, employee.id, "monthly", monthPeriod)) counts.filed += 1;
-    departmentMap.set(department, counts);
-  }
-  const departmentData = [...departmentMap.entries()]
-    .map(([department, counts]) => ({
-      department,
-      label: department.length > 20 ? `${department.slice(0, 18)}...` : department,
-      ...counts,
-      rate: counts.expected ? Math.round((counts.filed / counts.expected) * 100) : 0,
-    }))
-    .sort((a, b) => b.rate - a.rate || a.department.localeCompare(b.department));
-
-  const weeklyCount = filed.filter((report) => report.report_type === "weekly").length;
-  const monthlyCount = filed.filter((report) => report.report_type === "monthly").length;
-  const typeData = [
-    { name: "Weekly", value: weeklyCount, color: "var(--brand)" },
-    { name: "Monthly", value: monthlyCount, color: "var(--accent)" },
-  ].filter((item) => item.value > 0);
-
-  const reviewCutoff = new Date(asOf);
-  reviewCutoff.setUTCDate(reviewCutoff.getUTCDate() - 29);
-  const recentReviews = reports.filter((report) => {
-    if (report.status !== "reviewed" || !report.reviewed_at) return false;
-    const date = parseYmd(report.reviewed_at);
-    return date >= reviewCutoff && date <= asOf;
-  }).length;
 
   return (
-    <section aria-label="Reporting analytics" className="space-y-5 sm:space-y-6">
-      <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand">Executive analytics</p>
-          <h2 className="mt-1 font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Reporting overview</h2>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground sm:text-sm">Filing volume, review status, department coverage, and recent trends.</p>
+    <div className="flex-1 min-h-0 flex flex-col">
+      <div className="flex-1 min-h-0 flex items-center justify-center">
+        <ResponsiveContainer width="100%" height={280}>
+          <PieChart>
+            <Pie
+              data={data}
+              cx="50%" cy="50%" innerRadius={70} outerRadius={95} paddingAngle={6} dataKey="value"
+              startAngle={0} endAngle={360}
+            >
+              {data.map((entry) => (
+                <Cell key={entry.name} fill={entry.color} />
+              ))}
+              <Tooltip contentStyle={tooltipStyle} />
+              <Legend wrapperStyle={{ fontSize: 10 }} verticalAlign="bottom" align="center" />
+              {total > 0 && (
+                <text
+                  x="50%"
+                  y="48%"
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  fill="var(--foreground)"
+                  fontSize="20"
+                  fontWeight="700"
+                >
+                  {total}
+                </text>
+              )}
+              {total > 0 && (
+                <text
+                  x="50%"
+                  y="58%"
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  fill="var(--muted-foreground)"
+                  fontSize="10"
+                >
+                  filings
+                </text>
+              )}
+            </Pie>
+          </PieChart>
+          </ResponsiveContainer>
         </div>
-        <Badge variant="muted" size="sm" className="w-fit">Data as of {asOfDate}</Badge>
+        <div className="mt-4 flex items-center justify-between gap-4 px-2">
+          {data.map((entry) => {
+            const pct = total > 0 ? Math.round((entry.value / total) * 100) : 0;
+            return (
+              <div key={entry.name} className="flex items-center gap-2">
+                <span
+                  className="w-2 h-2 rounded-full"
+                  style={{
+                    backgroundColor: entry.color.replace("var(--brand)", "var(--primary)"),
+                  }}
+                />
+                <span className="text-xs font-medium text-foreground">{entry.name}</span>
+                <span className="ml-1 text-xs font-bold text-muted-foreground tabular-nums">
+                  {entry.value} ({pct}%)
+                </span>
+              </div>
+            );
+          })}
+        </div>
       </div>
+  );
+}
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-        <article className="rounded-2xl border border-border bg-card p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5 xl:col-span-8">
-          <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-            <div><h3 className="text-sm font-bold text-foreground">Weekly filing volume</h3><p className="mt-0.5 text-[11px] text-muted-foreground">Weekly and monthly reports submitted in each week</p></div>
-            <Badge variant="outline" size="sm">{filed.length} filed total</Badge>
+export interface TrendChartProps {
+  reports: { created_at: string; status: string }[];
+  range: "7d" | "30d" | "12m";
+  onRangeChange?: (range: "7d" | "30d" | "12m") => void;
+  label?: string;
+}
+
+function getRangeLabel(range: "7d" | "30d" | "12m"): string {
+  return { "7d": "7 days", "30d": "30 days", "12m": "12 months" }[range];
+}
+
+function computeTrendBuckets(
+  reports: { created_at: string; status: string }[],
+  range: "7d" | "30d" | "12m",
+): { month: string; count: number }[] {
+  const now = new Date();
+  const filed = reports.filter((r) => r.status !== "draft");
+
+  if (range === "12m") {
+    return Array.from({ length: 12 }, (_, i) => {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (11 - i), 1));
+      const count = filed.filter((r) => {
+        const rd = new Date(r.created_at);
+        return rd.getUTCFullYear() === d.getUTCFullYear() && rd.getUTCMonth() === d.getUTCMonth();
+      }).length;
+      return { month: `${SHORT_MONTHS[d.getUTCMonth()]} '${String(d.getUTCFullYear()).slice(-2)}`, count };
+    });
+  }
+
+  if (range === "7d") {
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - (6 - i)));
+      const count = filed.filter((r) => {
+        const rd = new Date(r.created_at);
+        return rd.toDateString() === d.toDateString();
+      }).length;
+      return { month: SHORT_MONTHS[d.getUTCDay()], count };
+    });
+  }
+
+  // 30d — weekly buckets over last 4 weeks
+  return Array.from({ length: 4 }, (_, i) => {
+    const weekStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - (3 - i) * 7));
+    const count = filed.filter((r) => {
+      const rd = new Date(r.created_at);
+      const rdDay = rd.getUTCDate();
+      const startDay = weekStart.getUTCDate();
+      return rdDay >= startDay && rdDay < startDay + 7;
+    }).length;
+    return { month: `Week ${4 - i}`, count };
+  });
+}
+
+export function TrendChart({
+  reports,
+  range = "30d",
+  onRangeChange,
+  label = "Monthly filing trend",
+}: TrendChartProps) {
+  const [activeRange, setActiveRange] = useState<"7d" | "30d" | "12m">(range);
+  const data = computeTrendBuckets(reports, activeRange);
+
+  useEffect(() => {
+    if (onRangeChange && activeRange !== range) {
+      onRangeChange(activeRange);
+    }
+  }, [activeRange, range, onRangeChange]);
+
+  return (
+    <div className="flex-1 min-h-0 flex flex-col">
+      <div className="flex items-center justify-between mb-3">
+        <Badge variant="outline" size="sm">{label}</Badge>
+        <div className="flex items-center gap-1">
+          {[
+            { value: "7d" as const, label: "7 days" },
+            { value: "30d" as const, label: "30 days" },
+            { value: "12m" as const, label: "12 months" },
+          ].map((r) => {
+            const isSelected = activeRange === r.value;
+            return (
+              <button
+                key={r.value}
+                type="button"
+                onClick={() => setActiveRange(r.value)}
+                aria-pressed={isSelected}
+                aria-label={`Range ${r.label} ${isSelected ? "selected" : ""}`}
+                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
+                  isSelected
+                    ? "bg-brand text-brand-foreground shadow-sm"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                }`}
+              >
+                {r.label}
+              </button>
+            );
+          })}
+        </div>
+        <span className="text-[10px] font-medium text-muted-foreground">
+          {getRangeLabel(activeRange)}
+        </span>
+      </div>
+      <ResponsiveContainer width="100%" height={280}>
+        <AreaChart data={data} margin={{ top: 8, right: 20, bottom: 8, left: 0 }}>
+          <defs>
+            <linearGradient id="filing-trend-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--brand)" stopOpacity="0.3" />
+              <stop offset="95%" stopColor="var(--brand)" stopOpacity="0.015" />
+            </linearGradient>
+          </defs>
+          <CartesianGrid strokeDasharray="3 5" stroke="var(--border)" vertical={false} />
+          <XAxis
+            dataKey="month"
+            tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
+            axisLine={false}
+            tickLine={false}
+          />
+          <YAxis
+            tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
+            axisLine={false}
+            tickLine={false}
+            allowDecimals={false}
+          />
+          <Tooltip contentStyle={tooltipStyle} />
+          <Area
+            type="monotone"
+            dataKey="count"
+            name={label}
+            stroke="var(--brand)"
+            strokeWidth={2.5}
+            activeDot={{ r: 5, stroke: "var(--brand)", strokeWidth: 0 }}
+            dot={{ fill: "var(--brand)", stroke: "var(--card)", strokeWidth: 2 }}
+            fill="url(#filing-trend-fill)"
+          />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+export function ComplianceChart({
+  departmentData,
+  employees,
+}: {
+  departmentData: { department: string; label: string; rate: number; expected: number; filed: number }[];
+  employees: { id: string; department: string | null }[];
+}) {
+  return (
+    <div className="flex-1 min-h-0 flex flex-col">
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+        <div className="flex items-start gap-2.5">
+          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand ring-1 ring-brand-100">
+            <IconBuilding size={14} />
+          </span>
+          <div>
+            <h3 className="text-sm font-semibold text-foreground tracking-tight">
+              Current-period submission coverage
+            </h3>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">
+              Filed reports divided by expected weekly and monthly reports per employee
+            </p>
           </div>
-          <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={weeklyBuckets} barGap={5} margin={{ top: 8, right: 8, bottom: 4, left: -18 }}>
-              <CartesianGrid strokeDasharray="3 5" stroke="var(--border)" vertical={false} />
-              <XAxis dataKey="week" tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} allowDecimals={false} />
-              <Tooltip contentStyle={chartTooltipStyle} cursor={{ fill: "var(--muted)", opacity: 0.35 }} />
-              <Legend wrapperStyle={chartLegendStyle} verticalAlign="top" align="right" height={30} />
-              <Bar dataKey="weekly" name="Weekly" fill="var(--brand)" radius={[5, 5, 0, 0]} maxBarSize={28} />
-              <Bar dataKey="monthly" name="Monthly" fill="var(--accent)" radius={[5, 5, 0, 0]} maxBarSize={28} />
-            </BarChart>
-          </ResponsiveContainer>
-        </article>
-
-        <article className="rounded-2xl border border-border bg-card p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5 xl:col-span-4">
-          <div className="mb-2"><h3 className="text-sm font-bold text-foreground">Filed report mix</h3><p className="mt-0.5 text-[11px] text-muted-foreground">Share of submitted and reviewed reports</p></div>
-          {typeData.length ? (
-            <ResponsiveContainer width="100%" height={230}>
-              <PieChart>
-                <Pie data={typeData} cx="50%" cy="48%" innerRadius={58} outerRadius={83} paddingAngle={4} dataKey="value" stroke="none">
-                  {typeData.map((entry) => <Cell key={entry.name} fill={entry.color} />)}
-                </Pie>
-                <Tooltip contentStyle={chartTooltipStyle} />
-                <Legend wrapperStyle={chartLegendStyle} verticalAlign="bottom" align="center" />
-              </PieChart>
-            </ResponsiveContainer>
-          ) : <EmptyChart>No filed reports yet</EmptyChart>}
-        </article>
+        </div>
+        <Badge variant="outline" size="sm">{employees.length} employees</Badge>
       </div>
-
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <article className="rounded-2xl border border-border bg-card p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
-          <div className="mb-1"><h3 className="text-sm font-bold text-foreground">Review queue</h3><p className="mt-0.5 text-[11px] text-muted-foreground">Current status across all visible reports</p></div>
-          {statusData.length ? (
-            <ResponsiveContainer width="100%" height={230}>
-              <PieChart>
-                <Pie data={statusData} cx="50%" cy="48%" innerRadius={62} outerRadius={87} paddingAngle={4} dataKey="value" stroke="none">
-                  {statusData.map((entry) => <Cell key={entry.name} fill={entry.color} />)}
-                </Pie>
-                <Tooltip contentStyle={chartTooltipStyle} />
-                <Legend wrapperStyle={chartLegendStyle} verticalAlign="bottom" align="center" />
-                <text x="50%" y="47%" textAnchor="middle" dominantBaseline="middle" fill="var(--foreground)" fontSize="22" fontWeight="700">{statusTotal}</text>
-                <text x="50%" y="57%" textAnchor="middle" dominantBaseline="middle" fill="var(--muted-foreground)" fontSize="10">reports</text>
-              </PieChart>
-            </ResponsiveContainer>
-          ) : <EmptyChart>No reports to show</EmptyChart>}
-        </article>
-
-        <article className="rounded-2xl border border-border bg-card p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
-          <div className="mb-2 flex items-start justify-between gap-3"><div><h3 className="text-sm font-bold text-foreground">Monthly filing trend</h3><p className="mt-0.5 text-[11px] text-muted-foreground">All filed report types by submission month</p></div><Badge variant="outline" size="sm">Last 6 months</Badge></div>
-          <ResponsiveContainer width="100%" height={230}>
-            <AreaChart data={monthBuckets} margin={{ top: 8, right: 8, bottom: 2, left: -18 }}>
-              <defs><linearGradient id="filing-trend-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--brand)" stopOpacity={0.3} /><stop offset="95%" stopColor="var(--brand)" stopOpacity={0.015} /></linearGradient></defs>
-              <CartesianGrid strokeDasharray="3 5" stroke="var(--border)" vertical={false} />
-              <XAxis dataKey="month" tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} allowDecimals={false} />
-              <Tooltip contentStyle={chartTooltipStyle} />
-              <Area type="monotone" dataKey="count" name="Filed reports" stroke="var(--brand)" strokeWidth={2.5} activeDot={{ r: 5, strokeWidth: 0 }} fill="url(#filing-trend-fill)" />
-            </AreaChart>
-          </ResponsiveContainer>
-        </article>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-        <article className="rounded-2xl border border-border bg-card p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5 xl:col-span-8">
-          <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-            <div className="flex items-start gap-2.5"><span className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-xl bg-brand/10 text-brand"><IconBuilding size={16} /></span><div><h3 className="text-sm font-bold text-foreground">Current-period submission coverage</h3><p className="mt-0.5 text-[11px] text-muted-foreground">Filed reports divided by expected weekly and monthly reports per employee</p></div></div>
-            <Badge variant="outline" size="sm">{employees.length} employees</Badge>
-          </div>
-          {departmentData.length ? (
-            <ResponsiveContainer width="100%" height={Math.max(220, Math.min(departmentData.length, 8) * 42)}>
-              <BarChart data={departmentData.slice(0, 8)} layout="vertical" margin={{ top: 4, right: 20, bottom: 4, left: 0 }}>
-                <CartesianGrid strokeDasharray="3 5" stroke="var(--border)" horizontal={false} />
-                <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} tickFormatter={(value) => `${value}%`} />
-                <YAxis type="category" dataKey="label" tick={{ fontSize: 10, fill: "var(--foreground)" }} axisLine={false} tickLine={false} width={112} />
-                <Tooltip contentStyle={chartTooltipStyle} formatter={(value, _name, item) => [`${value}% (${item.payload.filed}/${item.payload.expected} reports)`, "Coverage"]} labelFormatter={(_label, payload) => payload[0]?.payload.department || "Department"} />
-                <Bar dataKey="rate" name="Coverage" fill="var(--brand)" radius={[0, 6, 6, 0]} maxBarSize={24} />
-              </BarChart>
-            </ResponsiveContainer>
-          ) : <EmptyChart>{employees.length ? "No department data available" : "Department coverage is available to management only"}</EmptyChart>}
-          {departmentData.length > 8 && <p className="mt-1 text-center text-[10px] text-muted-foreground">Showing 8 of {departmentData.length} departments, sorted by coverage.</p>}
-        </article>
-
-        <article className="rounded-2xl border border-border bg-card p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5 xl:col-span-4">
-          <h3 className="text-sm font-bold text-foreground">At a glance</h3>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">Report workflow snapshot</p>
-          <div className="mt-4 space-y-2.5">
-            <Insight icon={<IconTrendingUp size={16} />} label="Reviews in last 30 days" value={recentReviews} tone="brand" />
-            <Insight icon={<IconLayers size={16} />} label="Awaiting review" value={awaitingReview} tone="accent" />
-            <Insight icon={<IconBarChart size={16} />} label="Open drafts" value={drafts} tone="muted" />
-          </div>
-          <p className="mt-4 border-t border-border pt-3 text-[10px] leading-relaxed text-muted-foreground">Coverage periods: week {weekPeriod.start} to {weekPeriod.end}; month {monthPeriod.start.slice(0, 7)}.</p>
-        </article>
-      </div>
-    </section>
+      {departmentData.length ? (
+        <ResponsiveContainer
+          width="100%"
+          height={Math.max(260, Math.min(departmentData.length, 8) * 44)}
+        >
+          <BarChart
+            data={departmentData.slice(0, 8)}
+            layout="vertical"
+            margin={{ top: 4, right: 20, bottom: 4, left: 0 }}
+          >
+            <CartesianGrid strokeDasharray="3 5" stroke="var(--border)" horizontal={false} />
+            <XAxis
+              type="number"
+              domain={[0, 100]}
+              tick={{
+                fontSize: 10,
+                fill: "var(--muted-foreground)",
+              }}
+              axisLine={false}
+              tickLine={false}
+              tickFormatter={(v) => `${v}%`}
+            />
+            <YAxis
+              type="category"
+              dataKey="label"
+              tick={{ fontSize: 11, fill: "var(--foreground)" }}
+              axisLine={false}
+              tickLine={false}
+              width={128}
+            />
+            <Tooltip
+              contentStyle={tooltipStyle}
+              formatter={(value: any) => {
+                const v = typeof value === "number" ? value : 0;
+                const item = departmentData.find((d) => d.rate === Math.round(v));
+                const filed = item?.filed ?? 0;
+                const expected = item?.expected ?? 0;
+                return `${v}% (${filed}/${expected} reports)`;
+              }}
+            />
+            <Bar dataKey="rate" name="Coverage" fill="var(--brand)" radius={[0, 6, 6, 0]} maxBarSize={24} />
+          </BarChart>
+        </ResponsiveContainer>
+      ) : (
+        <EmptyChart>
+          {employees.length ? "No department data available" : "Department coverage is available to management only"}
+        </EmptyChart>
+      )}
+      {departmentData.length > 8 && (
+        <p className="mt-1 text-center text-[10px] text-muted-foreground">
+          Showing 8 of {departmentData.length} departments, sorted by coverage.
+        </p>
+      )}
+    </div>
   );
 }
 
 function EmptyChart({ children }: { children: React.ReactNode }) {
-  return <div className="flex h-[220px] items-center justify-center rounded-xl border border-dashed border-border bg-muted/20 px-4 text-center text-xs text-muted-foreground">{children}</div>;
-}
-
-function Insight({ icon, label, value, tone }: { icon: React.ReactNode; label: string; value: number; tone: "brand" | "accent" | "muted" }) {
-  const styles = {
-    brand: "bg-brand/10 text-brand",
-    accent: "bg-accent/15 text-accent-foreground",
-    muted: "bg-muted text-muted-foreground",
-  };
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-border/70 bg-muted/20 p-3">
-      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${styles[tone]}`}>{icon}</span>
-      <span className="min-w-0 flex-1 text-xs font-semibold text-foreground">{label}</span>
-      <span className="min-w-8 rounded-lg bg-card px-2 py-1 text-center font-mono text-xs font-bold tabular-nums text-foreground shadow-sm">{value}</span>
+    <div className="flex h-[220px] items-center justify-center rounded-lg border border-dashed border-border bg-muted/20 px-4 text-center text-xs text-muted-foreground">
+      {children}
     </div>
   );
 }
