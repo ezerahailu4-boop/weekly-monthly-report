@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sign in | Yetaf Holding</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#14213a; --navy-2:#0d1730; --gold:#c79a3b; --gold-2:#e2bc6a;
+  --bg:#f3f5f9; --card:#ffffff; --ink:#14213a; --muted:#5b667a; --line:#d9deea; --err:#c0392b;
+  --serif:"Playfair Display",Georgia,"Times New Roman",serif;
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){--bg:#0b1224;--card:#131c33;--ink:#eef1f8;--muted:#9aa6bd;--line:#26314d;--err:#ff8a7a;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#0b1224;--card:#131c33;--ink:#eef1f8;--muted:#9aa6bd;--line:#26314d;--err:#ff8a7a;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+.layout{min-height:100%;display:grid;grid-template-columns:minmax(320px,46%) 1fr}
+
+/* Brand panel */
+.brand{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 30% 20%,#1c2e52 0%,var(--navy) 45%,var(--navy-2) 100%);color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:40px 44px;min-height:100vh}
+#burst{position:absolute;inset:0;width:100%;height:100%;display:block}
+.brand>*:not(canvas){position:relative;z-index:1;pointer-events:none}
+.mark{font-weight:600;letter-spacing:.14em;font-size:.95rem;display:flex;align-items:center;gap:10px}
+.mark i{width:10px;height:10px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 0 rgba(199,154,59,.6);animation:ping 2.8s infinite}
+@keyframes ping{70%{box-shadow:0 0 0 12px rgba(199,154,59,0)}100%{box-shadow:0 0 0 0 rgba(199,154,59,0)}}
+.brand h2{font-family:var(--serif);font-weight:600;font-size:clamp(1.6rem,2.6vw,2.4rem);line-height:1.2;margin:0 0 10px;max-width:16ch}
+.brand p{margin:0;color:#b9c4dc;max-width:34ch;line-height:1.55;font-size:.95rem}
+
+/* Form panel */
+.panel{display:flex;align-items:center;justify-content:center;padding:40px 24px}
+.card{width:100%;max-width:420px}
+.rise{opacity:0;transform:translateY(14px);animation:rise .7s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:calc(var(--i,0)*80ms + 500ms)}
+@keyframes rise{to{opacity:1;transform:none}}
+.shield{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:rgba(199,154,59,.14);color:var(--gold);margin-bottom:22px;position:relative}
+.shield::after{content:"";position:absolute;inset:0;border-radius:50%;border:1.5px solid var(--gold);opacity:0;animation:ring 1.6s 1.3s ease-out 1}
+@keyframes ring{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(1.9)}}
+h1{font-family:var(--serif);font-weight:700;font-size:2.5rem;line-height:1.1;margin:0 0 10px;letter-spacing:-.01em}
+.sub{margin:0 0 30px;color:var(--muted);line-height:1.5}
+
+.field{position:relative;margin-bottom:16px}
+.field input{width:100%;height:60px;padding:24px 56px 8px 50px;font:inherit;font-size:1rem;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;outline:none;transition:border-color .2s,box-shadow .25s}
+.field label{position:absolute;left:50px;top:19px;color:var(--muted);pointer-events:none;transform-origin:left top;transition:transform .2s ease,color .2s}
+.field input:focus+label,.field input:not(:placeholder-shown)+label{transform:translateY(-11px) scale(.76)}
+.field input:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(199,154,59,.2)}
+.field .ico{position:absolute;left:20px;top:19px;width:22px;height:22px;color:var(--muted);transition:color .2s}
+.field:focus-within .ico{color:var(--gold)}
+.field.bad input{border-color:var(--err);box-shadow:0 0 0 4px rgba(192,57,43,.14)}
+.toggle{position:absolute;right:10px;top:10px;width:40px;height:40px;border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer;display:grid;place-items:center}
+.toggle:hover{color:var(--gold)}
+.toggle:focus-visible,.link:focus-visible,.btn:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.toggle svg{grid-area:1/1;width:22px;height:22px;transition:opacity .2s,transform .25s}
+.toggle .off{opacity:0;transform:scale(.7) rotate(-20deg)}
+.toggle[aria-pressed="true"] .on{opacity:0;transform:scale(.7) rotate(20deg)}
+.toggle[aria-pressed="true"] .off{opacity:1;transform:none}
+.row{display:flex;justify-content:flex-end;margin:-4px 8px 18px}
+.link{color:var(--muted);font-size:.9rem;text-decoration:none;border-bottom:1px solid transparent;transition:color .2s,border-color .2s}
+.link:hover{color:var(--gold);border-color:var(--gold)}
+.msg{min-height:22px;margin:0 8px 12px;font-size:.9rem;color:var(--err);opacity:0;transform:translateY(-6px);transition:opacity .25s,transform .25s}
+.msg.show{opacity:1;transform:none}
+.msg.good{color:var(--muted)}
+
+.btn{position:relative;overflow:hidden;width:100%;height:60px;border:0;border-radius:999px;cursor:pointer;font:inherit;font-weight:600;font-size:1.02rem;color:#1a1405;background:linear-gradient(135deg,var(--gold-2),var(--gold));box-shadow:0 10px 24px -10px rgba(199,154,59,.7);transition:transform .2s,box-shadow .25s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 16px 28px -12px rgba(199,154,59,.85)}
+.btn:active{transform:translateY(1px)}
+.btn::before{content:"";position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(0) skewX(-18deg);transition:transform .9s ease}
+.btn:hover::before{transform:translateX(560%) skewX(-18deg)}
+.btn>span,.btn>svg{position:absolute;inset:0;margin:auto;transition:opacity .25s,transform .3s}
+.btn>span{display:grid;place-items:center}
+.btn .spin,.btn .done{width:26px;height:26px;opacity:0;transform:scale(.6)}
+.btn .spin{animation:turn .8s linear infinite;animation-play-state:paused}
+@keyframes turn{to{rotate:360deg}}
+.btn[data-state="load"] .lbl{opacity:0;transform:translateY(-10px)}
+.btn[data-state="load"] .spin{opacity:1;transform:none;animation-play-state:running}
+.btn[data-state="ok"] .lbl{opacity:0;transform:translateY(-10px)}
+.btn[data-state="ok"] .done{opacity:1;transform:none}
+.done path{stroke-dasharray:30;stroke-dashoffset:30}
+.btn[data-state="ok"] .done path{animation:draw .5s .1s ease forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.btn[data-state="load"],.btn[data-state="ok"]{pointer-events:none}
+
+.note{margin-top:28px;padding:14px 18px;border:1px solid var(--line);border-radius:18px;color:var(--muted);font-size:.85rem;line-height:1.45;display:flex;gap:12px;align-items:center}
+.note svg{flex:none;width:20px;height:20px;color:var(--gold)}
+.shake{animation:shake .5s cubic-bezier(.36,.07,.19,.97)}
+@keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(5px)}30%,50%,70%{transform:translateX(-8px)}40%,60%{transform:translateX(8px)}}
+
+.card.leave{transition:opacity .5s,transform .6s,filter .6s;opacity:0;transform:scale(.97) translateY(-8px);filter:blur(4px);pointer-events:none}
+.stage{position:fixed;inset:0;z-index:50;display:grid;place-items:center;pointer-events:none;color:#fff;background:radial-gradient(120% 90% at 30% 20%,#1c2e52 0%,var(--navy) 45%,var(--navy-2) 100%);clip-path:circle(0 at var(--x,50%) var(--y,50%));transition:clip-path .9s cubic-bezier(.7,0,.2,1)}
+.stage.on{clip-path:circle(150% at var(--x,50%) var(--y,50%));pointer-events:auto}
+.stage.wipe{transform:translateY(-100%);transition:transform .9s cubic-bezier(.7,0,.2,1);pointer-events:none}
+.sc{width:min(440px,86vw)}
+.sc>*{opacity:0}
+.stage.on .sc>*{animation:rise .7s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:calc(var(--k,0)*90ms + 500ms)}
+.sc small{display:block;color:#b9c4dc;margin-bottom:10px}
+.sc h2{font-family:var(--serif);font-size:clamp(2rem,5vw,3rem);line-height:1.1;margin:0 0 28px}
+.step{display:flex;align-items:center;gap:14px;padding:11px 0;color:#7f8cab;transition:color .3s}
+.ck{width:22px;height:22px;border-radius:50%;border:1.5px solid #3b4a6d;display:grid;place-items:center;transition:background .3s,border-color .3s}
+.ck svg{width:12px;height:12px;opacity:0;transform:scale(.5);transition:opacity .3s,transform .3s}
+.step.run{color:#fff}
+.step.run .ck{border-color:var(--gold);border-top-color:transparent;animation:turn .8s linear infinite}
+.step.done{color:#fff}
+.step.done .ck{background:var(--gold);border-color:var(--gold)}
+.step.done .ck svg{opacity:1;transform:none}
+.bar{height:3px;background:#26314d;border-radius:3px;margin-top:26px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold-2));transition-property:width;transition-timing-function:linear}
+.dash{position:fixed;inset:0;z-index:40;display:none;grid-template-columns:72px 1fr;background:var(--bg);overflow:auto}
+.dash.show{display:grid}
+.dash .rise{animation-delay:calc(var(--i,0)*70ms + 200ms)}
+.side{display:flex;flex-direction:column;align-items:center;gap:18px;padding:28px 0;background:var(--navy)}
+.side i{width:10px;height:10px;border-radius:50%;background:var(--gold);opacity:.35}
+.side i:first-child{opacity:1}
+.dmain{padding:36px clamp(20px,4vw,48px);max-width:960px;width:100%}
+.dhead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:28px}
+.dhead h3{font-family:var(--serif);font-size:2rem;margin:0 0 6px}
+.dhead p{margin:0;color:var(--muted)}
+.ghost{border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:.9rem;padding:10px 18px;border-radius:999px;cursor:pointer;transition:border-color .2s,color .2s}
+.ghost:hover{border-color:var(--gold);color:var(--gold)}
+.ghost:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:22px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.stat b{display:block;font-family:var(--serif);font-size:2.2rem;line-height:1;margin-bottom:8px}
+.stat.warn b{color:var(--err)}
+.stat span{color:var(--muted);font-size:.9rem}
+.list{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.item{display:flex;align-items:center;gap:14px;padding:16px 20px;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item .dt{width:8px;height:8px;border-radius:50%;background:var(--gold);flex:none}
+.item div{flex:1}
+.item strong{display:block;font-weight:600}
+.item small{color:var(--muted)}
+.item em{font-style:normal;font-size:.85rem;color:var(--muted)}
+.demo{margin:16px 4px 0;color:var(--muted);font-size:.8rem}
+@media (prefers-reduced-motion: reduce){.sc>*{opacity:1}}
+@media (max-width:640px){.dash{grid-template-columns:1fr}.side{display:none}.dhead{flex-direction:column}}
+@media (max-width:860px){
+  .layout{grid-template-columns:1fr}
+  .brand{min-height:0;height:210px;padding:24px}
+  .brand h2,.brand p{display:none}
+  .panel{padding:28px 20px 40px}
+  h1{font-size:2.1rem}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition-duration:.01ms!important}
+  .rise{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="brand" id="brand">
+    <canvas id="burst" aria-hidden="true"></canvas>
+    <div class="mark"><i></i>YETAF HOLDING</div>
+    <div>
+      <h2>Every directive, followed through.</h2>
+      <p>Track each directive from assignment to its final report, with deadlines and owners in one place.</p>
+    </div>
+  </aside>
+
+  <main class="panel">
+    <div class="card" id="card">
+      <div class="shield rise" style="--i:0">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/></svg>
+      </div>
+      <h1 class="rise" style="--i:1">Welcome back</h1>
+      <p class="sub rise" style="--i:2">Sign in to continue to your workspace.</p>
+
+      <form id="form" novalidate>
+        <div class="field rise" style="--i:3" id="fEmail">
+          <input id="email" type="email" placeholder=" " autocomplete="username" required>
+          <label for="email">Corporate email</label>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>
+        </div>
+        <div class="field rise" style="--i:4" id="fPass">
+          <input id="pass" type="password" placeholder=" " autocomplete="current-password" required>
+          <label for="pass">Password</label>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/></svg>
+          <button class="toggle" id="toggle" type="button" aria-pressed="false" aria-label="Show password">
+            <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 5.2A10 10 0 0112 5c6.4 0 10 7 10 7a17 17 0 01-3.2 4M6.5 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7c1.6 0 3-.4 4.3-1M9.9 9.9a3 3 0 004.2 4.2"/></svg>
+          </button>
+        </div>
+        <div class="row rise" style="--i:5"><a class="link" href="#forgot">Forgot your password?</a></div>
+        <p class="msg" id="msg" role="status" aria-live="polite"></p>
+        <button class="btn rise" style="--i:6" id="btn" type="submit" data-state="idle">
+          <span class="lbl">Sign in</span>
+          <svg class="spin" viewBox="0 0 24 24" fill="none" stroke="#1a1405" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="9" opacity=".25"/><path d="M21 12a9 9 0 00-9-9"/></svg>
+          <svg class="done" viewBox="0 0 24 24" fill="none" stroke="#1a1405" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        </button>
+      </form>
+
+      <div class="note rise" style="--i:7">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/></svg>
+        <span>Protected access for authorized Yetaf Holding personnel.</span>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="stage" id="stage" aria-live="polite">
+  <div class="sc">
+    <small id="who" style="--k:0"></small>
+    <h2 id="hello" style="--k:1"></h2>
+    <div class="step" style="--k:2"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1405" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>Verifying your session</div>
+    <div class="step" style="--k:3"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1405" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>Loading your directives</div>
+    <div class="step" style="--k:4"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1405" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>Preparing your dashboard</div>
+    <div class="bar" style="--k:5"><i id="bar"></i></div>
+  </div>
+</div>
+
+<section class="dash" id="dash" aria-label="Workspace preview">
+  <nav class="side" aria-hidden="true"><i></i><i></i><i></i><i></i></nav>
+  <div class="dmain">
+    <header class="dhead rise" style="--i:0">
+      <div><h3 id="dhello"></h3><p>Here is where your directives stand today.</p></div>
+      <button class="ghost" id="back" type="button">Back to sign in</button>
+    </header>
+    <div class="stats">
+      <div class="stat rise" style="--i:1"><b data-n="24">0</b><span>Open directives</span></div>
+      <div class="stat rise" style="--i:2"><b data-n="7">0</b><span>Due this week</span></div>
+      <div class="stat warn rise" style="--i:3"><b data-n="2">0</b><span>Overdue</span></div>
+      <div class="stat rise" style="--i:4"><b data-n="18">0</b><span>Reports received</span></div>
+    </div>
+    <div class="list">
+      <div class="item rise" style="--i:5"><span class="dt"></span><div><strong>Quarterly budget review</strong><small>Finance, due Friday</small></div><em>On track</em></div>
+      <div class="item rise" style="--i:6"><span class="dt"></span><div><strong>Site safety inspection report</strong><small>Operations, due Monday</small></div><em>Awaiting report</em></div>
+      <div class="item rise" style="--i:7"><span class="dt"></span><div><strong>Vendor contract renewals</strong><small>Procurement, due next week</small></div><em>In progress</em></div>
+    </div>
+    <p class="demo rise" style="--i:8">Sample data for this preview.</p>
+  </div>
+</section>
+
+<script>
+(function(){
+  var cv=document.getElementById('burst'),ctx=cv.getContext('2d'),brand=document.getElementById('brand');
+  var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var W=0,H=0,mode='idle',spin=0,scale=1,tScale=1,flash=0,mx=-999,my=-999,t0=performance.now();
+  var N=460,dots=[],i;
+  for(i=0;i<N;i++){
+    var a=i*2.399963,r=Math.sqrt((i+.5)/N),b=Math.random()*6.283,o=1.8+Math.random();
+    dots.push({tx:Math.cos(a)*r,ty:Math.sin(a)*r,sx:Math.cos(b)*o,sy:Math.sin(b)*o,r:r,d:Math.random()*.5+r*.7,z:1.1+1.9*r});
+  }
+  function size(){
+    var d=Math.min(devicePixelRatio||1,2),bb=brand.getBoundingClientRect();
+    W=bb.width;H=bb.height;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0);
+    if(reduce)frame(t0+10000);
+  }
+  function frame(now){
+    var t=(now-t0)/1000;
+    scale+=(tScale-scale)*.06;
+    flash+=((mode==='ok'?1:0)-flash)*.08;
+    spin+=mode==='load'?.035:.0012;
+    var R=Math.min(W,H)*.36,cx=W/2,cy=H*.46,breath=1+Math.sin(t*.8)*.015;
+    var cs=Math.cos(spin),sn=Math.sin(spin);
+    ctx.clearRect(0,0,W,H);
+    for(var j=0;j<N;j++){
+      var p=dots[j];
+      var k=reduce?1:Math.min(1,Math.max(0,(t-.25-p.d*.9)/1.3));k=1-Math.pow(1-k,3);
+      var ux=p.sx+(p.tx-p.sx)*k,uy=p.sy+(p.ty-p.sy)*k;
+      var s=scale*breath*(mode==='load'?1+Math.sin(t*5-p.r*6)*.06:1);
+      var x=cx+(ux*cs-uy*sn)*R*s,y=cy+(ux*sn+uy*cs)*R*s;
+      var dx=x-mx,dy=y-my,dd=Math.sqrt(dx*dx+dy*dy);
+      if(dd<110&&dd>0){var f=(1-dd/110)*16;x+=dx/dd*f;y+=dy/dd*f;}
+      var al=(.25+.75*(1-p.r*.6))*Math.min(1,k*1.5);
+      ctx.fillStyle='rgba('+Math.round(199+56*flash)+','+Math.round(154+80*flash)+','+Math.round(59+100*flash)+','+al.toFixed(3)+')';
+      ctx.beginPath();ctx.arc(x,y,p.z*(1+flash*.4),0,6.283);ctx.fill();
+    }
+    if(!reduce)requestAnimationFrame(frame);
+  }
+  function setMode(m){
+    mode=m;
+    tScale=m==='load'?.55:m==='ok'?1.25:m==='pw'?.82:1;
+  }
+  brand.addEventListener('pointermove',function(e){var bb=brand.getBoundingClientRect();mx=e.clientX-bb.left;my=e.clientY-bb.top;});
+  brand.addEventListener('pointerleave',function(){mx=my=-999;});
+  addEventListener('resize',size);size();
+  if(!reduce)requestAnimationFrame(frame);
+
+  var form=document.getElementById('form'),email=document.getElementById('email'),pass=document.getElementById('pass'),
+      btn=document.getElementById('btn'),msg=document.getElementById('msg'),card=document.getElementById('card'),
+      toggle=document.getElementById('toggle'),busy=false;
+  pass.addEventListener('focus',function(){if(mode==='idle')setMode('pw');});
+  pass.addEventListener('blur',function(){if(mode==='pw')setMode('idle');});
+  toggle.addEventListener('click',function(){
+    var show=pass.type==='password';pass.type=show?'text':'password';
+    toggle.setAttribute('aria-pressed',show);toggle.setAttribute('aria-label',show?'Hide password':'Show password');
+  });
+  [email,pass].forEach(function(el){el.addEventListener('input',function(){el.parentNode.classList.remove('bad');msg.classList.remove('show');});});
+  function fail(text,el){
+    msg.className='msg show';msg.textContent=text;el.parentNode.classList.add('bad');
+    form.classList.remove('shake');void form.offsetWidth;form.classList.add('shake');el.focus();
+  }
+  form.addEventListener('submit',function(e){
+    e.preventDefault();if(busy)return;
+    if(!/^\S+@\S+\.\S+$/.test(email.value.trim()))return fail('Enter your work email, for example name@yetaf-holding.com.',email);
+    if(pass.value.length<6)return fail('Password must be at least 6 characters.',pass);
+    busy=true;btn.dataset.state='load';setMode('load');pass.blur();
+    var nm=email.value.split('@')[0].split(/[._-]/)[0];nm=nm.charAt(0).toUpperCase()+nm.slice(1);
+    var fast=reduce?.2:1;
+    /* Simulated sign-in. Replace this promise with your real auth request. Password wrong123 simulates a server rejection. */
+    new Promise(function(res,rej){setTimeout(function(){pass.value==='wrong123'?rej():res();},1300*fast);}).then(function(){
+      btn.dataset.state='ok';setMode('ok');
+      var bb=btn.getBoundingClientRect();
+      setTimeout(function(){arrive(bb.left+bb.width/2,bb.top+bb.height/2);},650*fast);
+    },function(){
+      busy=false;btn.dataset.state='idle';setMode('idle');
+      fail('Email or password is incorrect.',pass);
+    });
+    function arrive(x,y){
+      var st=document.getElementById('stage'),dash=document.getElementById('dash'),bar=document.getElementById('bar'),
+          steps=st.querySelectorAll('.step'),hr=new Date().getHours(),gr=hr<12?'Good morning':hr<18?'Good afternoon':'Good evening';
+      document.getElementById('who').textContent=email.value.trim();
+      document.getElementById('hello').textContent='Welcome back, '+nm;
+      document.getElementById('dhello').textContent=gr+', '+nm;
+      st.style.setProperty('--x',x+'px');st.style.setProperty('--y',y+'px');
+      st.classList.add('on');card.classList.add('leave');
+      var start=1000*fast,per=800*fast;
+      steps.forEach(function(s,n){
+        setTimeout(function(){s.classList.add('run');},start+n*per);
+        setTimeout(function(){s.classList.remove('run');s.classList.add('done');},start+(n+1)*per-120);
+      });
+      setTimeout(function(){bar.style.transitionDuration=(steps.length*per)+'ms';bar.style.width='100%';},start);
+      setTimeout(function(){
+        dash.classList.add('show');st.classList.add('wipe');
+        dash.querySelectorAll('[data-n]').forEach(function(el){
+          var to=+el.dataset.n,s0=performance.now();
+          (function tick(now){var p=Math.min(1,(now-s0)/1100);el.textContent=Math.round(to*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(tick);})(s0);
+        });
+      },start+steps.length*per+300*fast);
+      document.getElementById('back').onclick=function(){
+        st.classList.remove('on','wipe');dash.classList.remove('show');card.classList.remove('leave');
+        steps.forEach(function(s){s.classList.remove('run','done');});
+        bar.style.transitionDuration='0ms';bar.style.width='0';
+        busy=false;btn.dataset.state='idle';setMode('idle');msg.classList.remove('show');pass.value='';
+      };
+    }
+  });
+})();
+</script>
+</body>
+</html>
