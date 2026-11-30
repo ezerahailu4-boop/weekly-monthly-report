@@ -551,8 +551,10 @@ table, .tabular-nums, [data-tabular] {
 .login-card-enter { animation: login-card-enter 700ms cubic-bezier(0.23, 1, 0.32, 1) both; }
 .login-field-enter { animation: login-field-enter 500ms cubic-bezier(0.23, 1, 0.32, 1) both; }
 .login-gradient-move {
-  animation: login-gradient-move 10s ease-in-out infinite alternate;
-  background: linear-gradient(135deg, rgba(198,155,67,0.06), rgba(198,155,67,0.02), rgba(79,70,229,0.04));
+  animation: login-gradient-move 12s ease-in-out infinite alternate;
+  background:
+    radial-gradient(circle at 25% 20%, rgba(198, 155, 67, 0.25), transparent 50%),
+    radial-gradient(circle at 75% 80%, rgba(79, 70, 229, 0.15), transparent 50%);
   background-size: 200% 200%;
 }
 .checkmark-draw {

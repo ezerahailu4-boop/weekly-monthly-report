@@ -71,7 +71,6 @@ export function LoginForm() {
   const [failedAttempt, setFailedAttempt] = useState(0);
   const [capsLock, setCapsLock] = useState(false);
 
-  /* Post-login curtain state */
   const [curtain, setCurtain] = useState<{
     active: boolean;
     mode: "idle" | "verifying" | "loading" | "preparing" | "done";
@@ -161,7 +160,6 @@ export function LoginForm() {
     const minMs = 1500;
     const start = performance.now();
 
-    // Prefetch dashboard + its data during the sequence
     router.prefetch("/dashboard");
 
     setCurtain({
@@ -177,35 +175,39 @@ export function LoginForm() {
       await new Promise((resolve) => setTimeout(resolve, 500));
     }
 
-    // Ensure minimum animation duration elapses (~1.5s)
     const elapsed = performance.now() - start;
     const remain = Math.max(0, minMs - elapsed);
     await new Promise((resolve) => setTimeout(resolve, remain));
 
-    // Navigate to dashboard
     router.push(nextUrl);
     router.refresh();
   }
 
   return (
-    <main className="relative isolate flex min-h-[100svh] items-center justify-center overflow-hidden bg-background px-4 py-8 text-foreground sm:px-6 sm:py-12">
-      {/* Cursor-following gradient mesh behind the card */}
+    <main
+      className="relative isolate flex min-h-[100svh] items-center justify-center overflow-hidden bg-background px-4 py-8 text-foreground sm:px-6 sm:py-12"
+    >
+      {/* Premium gradient mesh background */}
       <div className="login-gradient-move absolute inset-0 -z-10 pointer-events-none" />
 
       {/* Top-right theme toggle */}
       <div className="fixed right-4 top-4 z-40 sm:right-6 sm:top-6">
-        <ThemeToggle className="rounded-xl border border-border bg-card/90 p-2 shadow-sm backdrop-blur transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+        <ThemeToggle className="rounded-xl border border-border bg-card/90 p-2 shadow-sm backdrop-blur-md transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand" />
       </div>
 
       <div className="relative z-10 w-full max-w-[760px]">
         {/* Split layout: navy brand panel + form */}
         <div
-          className="grid grid-cols-[minmax(320px,46%)_1fr] gap-0 rounded-[24px] border border-border bg-white shadow-[0_32px_100px_-36px_rgba(9,23,42,0.34)] lg:min-h-[680px] overflow-hidden"
+          className="grid grid-cols-[minmax(320px,46%)_1fr] gap-0 rounded-[24px] border border-border bg-white shadow-[0_40px_100px_-40px_rgba(9,23,42,0.35)] lg:min-h-[680px] overflow-hidden"
         >
           {/* Brand panel */}
           <section
             className="relative overflow-hidden bg-sidebar flex flex-col justify-between p-6 sm:p-8 lg:p-10 border-r border-sidebar-border"
           >
+            <div className="absolute inset-0 -z-10">
+              <div className="absolute inset-0 -z-10 bg-gradient-to-br from-brand/20 via-brand/10 to-transparent" />
+              <div className="absolute top-0 right-0 w-64 h-64 bg-brand/10 rounded-full blur-[120px]" />
+            </div>
             <div className="relative z-10 flex flex-col">
               <PhyllotaxisDotRing
                 className="inset-0 -z-10 pointer-events-none"
@@ -237,7 +239,6 @@ export function LoginForm() {
           {/* Form panel */}
           <section className="flex items-center justify-center bg-card p-6 sm:p-8 lg:p-12">
             <div className="login-card-enter w-full max-w-[390px]" style={{ animationDelay: "60ms" }}>
-              {/* Brand header */}
               <div className="mb-8 flex flex-col items-center text-center">
                 <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl border border-brand/20 bg-brand/5 text-brand">
                   <IconShield size={22} />
@@ -372,7 +373,7 @@ export function LoginForm() {
                     ref={buttonRef}
                     type="submit"
                     disabled={loading || success || !email.trim() || !password}
-                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 text-sm font-semibold text-brand-foreground shadow-md shadow-brand/15 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-brand/20 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-55 disabled:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/80"
+                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 text-sm font-semibold text-brand-foreground shadow-md shadow-brand/20 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-brand/25 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-55 disabled:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/80"
                   >
                     {loading && (
                       <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" />
@@ -419,7 +420,7 @@ export function LoginForm() {
             <div
               className="sc w-[min(440px,86vw)] px-6"
               style={{
-                opacity: 1,
+                opacity: curtain.mode === "done" ? 0 : 1,
                 transition: "opacity 0.4s ease",
               }}
             >
