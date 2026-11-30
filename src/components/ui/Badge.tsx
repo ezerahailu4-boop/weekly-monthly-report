@@ -28,10 +28,10 @@ const badgeVariants: Record<BadgeVariant, { container: string; dot: string }> = 
     dot: "bg-muted-foreground",
   },
   brand: {
-    // Primary accent (indigo) — brand colour, never used for status semantics.
+    // Primary accent (gold) — brand colour, never used for status semantics.
     container:
-      "border-indigo-100 bg-indigo-50 text-indigo-700 font-semibold dark:border-indigo-400 dark:bg-indigo-900/20 dark:text-indigo-300",
-    dot: "bg-indigo-600",
+      "border-brand-100 bg-brand-50 text-brand-700 font-semibold dark:border-brand-400 dark:bg-brand-900/20 dark:text-brand-300",
+    dot: "bg-brand-600",
   },
   success: {
     container:
@@ -50,8 +50,8 @@ const badgeVariants: Record<BadgeVariant, { container: string; dot: string }> = 
   },
   info: {
     container:
-      "border-indigo-100 bg-indigo-50 text-indigo-700 dark:border-indigo-400 dark:bg-indigo-900/20 dark:text-indigo-300",
-    dot: "bg-indigo-600",
+      "border-brand-100 bg-brand-50 text-brand-700 font-semibold dark:border-brand-400 dark:bg-brand-900/20 dark:text-brand-300",
+    dot: "bg-brand-600",
   },
   outline: {
     container: "border-border bg-card text-foreground",

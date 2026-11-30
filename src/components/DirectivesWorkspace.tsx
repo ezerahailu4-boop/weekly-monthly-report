@@ -41,7 +41,7 @@ import {
 const STATUS_BADGE: Record<DirectiveStatus, string> = {
   open: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/25",
   in_progress:
-    "bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/25",
+    "bg-brand-50 text-brand-700 dark:text-brand-300 border-brand-100",
   awaiting_response:
     "bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/25",
   completed:

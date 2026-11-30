@@ -303,8 +303,8 @@
   --popover: #FFFFFF;
   --popover-foreground: #14273D;
 
-  --primary: #4F46E5;
-  --primary-foreground: #FFFFFF;
+  --primary: #C69B43;
+  --primary-foreground: #765510;
 
   --secondary: #F1F4F8;
   --secondary-foreground: #14273D;
@@ -312,19 +312,19 @@
   --muted: #F1F4F8;
   --muted-foreground: #475569;
 
-  --accent: #4F46E5;
-  --accent-strong: #3730A3;
-  --accent-foreground: #FFFFFF;
+  --accent: #C69B43;
+  --accent-strong: #765510;
+  --accent-foreground: #765510;
 
   --destructive: #DC2626;
   --destructive-foreground: #FFFFFF;
 
   --border: #E8ECF3;
   --input: #E8ECF3;
-  --ring: #4F46E5;
+  --ring: #C69B43;
 
-  --brand: #4F46E5;
-  --brand-foreground: #FFFFFF;
+  --brand: #C69B43;
+  --brand-foreground: #765510;
 
   /* Caption / secondary text (WCAG AA). Captions #64748B, secondary #475569. */
   --caption-foreground: #64748B;

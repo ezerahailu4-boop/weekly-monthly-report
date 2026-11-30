@@ -50,9 +50,9 @@ const tooltipStyle: React.CSSProperties = {
   boxShadow: "0 8px 24px -4px rgba(0,0,0,0.08)",
 };
 
-/* Distinct, accessible palette — indigo brand as the single accent. */
+/* Distinct, accessible palette — gold brand as the single accent. */
 const CHART_COLORS = {
-  primary: "var(--brand)",           // indigo
+  primary: "var(--brand)",           // gold
   primaryLight: "color-mix(in srgb, var(--brand) 35%, var(--card))",
   secondary: "var(--muted-foreground)",
   success: "var(--success-text)",
