@@ -104,6 +104,8 @@ export function LoginForm() {
 
   return (
     <main className="relative isolate flex min-h-[100svh] items-center justify-center overflow-hidden bg-background px-4 py-8 text-foreground sm:px-6 sm:py-12">
+      {/* Subtle animated gradient mesh behind the card */}
+      <div className="login-gradient-move absolute inset-0 -z-10 pointer-events-none" />
       {/* Top-right theme toggle */}
       <div className="fixed right-4 top-4 z-40 sm:right-6 sm:top-6">
         <ThemeToggle className="rounded-xl border border-border bg-card/90 p-2 shadow-sm backdrop-blur transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
@@ -116,7 +118,7 @@ export function LoginForm() {
             <BrandLogo size="nav" priority />
           </Link>
           <div className="mt-6 flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-3 py-1.5 text-[10px] font-semibold tracking-wide text-white/85 backdrop-blur-sm">
-            <span className="h-2 w-2 rounded-full bg-accent shadow-[0_0_12px_rgba(215,179,93,0.75)]" />
+            <span className="h-2 w-2 rounded-full bg-accent pulse-gold shadow-[0_0_12px_rgba(215,179,93,0.6)]" />
             SECURE WORKSPACE
           </div>
         </div>
@@ -160,16 +162,16 @@ export function LoginForm() {
           )}
 
           {success ? (
-            <div className="login-content-enter rounded-2xl border border-brand/20 bg-brand/5 p-8 text-center">
-              <div className="login-float mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand/10 text-brand">
-                <IconCheck size={24} />
+            <div className="login-card-enter rounded-2xl border border-brand/20 bg-brand/5 p-8 text-center">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand/10 text-brand">
+                <IconCheck size={24} className="checkmark-draw" />
               </div>
               <p className="font-semibold text-foreground">Welcome back</p>
               <p className="mt-1 text-sm text-muted-foreground">Opening your workspace…</p>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-5">
-              <div className="space-y-2">
+              <div className="space-y-2 login-field-enter" style={{ animationDelay: "240ms" }}>
                 <label htmlFor="login-email" className="text-xs font-semibold text-foreground">
                   Corporate email
                 </label>
@@ -196,7 +198,7 @@ export function LoginForm() {
                 </div>
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-2 login-field-enter" style={{ animationDelay: "320ms" }}>
                 <div className="flex items-center justify-between gap-3">
                   <label htmlFor="login-password" className="text-xs font-semibold text-foreground">
                     Password

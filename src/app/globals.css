@@ -521,36 +521,54 @@ table, .tabular-nums, [data-tabular] {
 .fade-in-up { animation: fade-in-up 0.8s ease-out both; }
 .fade-in-right { animation: fade-in-right 0.8s ease-out both; }
 
-/* Login screen motion: restrained entrances and clear error feedback. */
+/* Login screen motion: restrained premium entrances, slow gradient motion, clear error feedback. */
 @keyframes login-card-enter {
-  from { opacity: 0; transform: translateY(22px) scale(0.985); }
+  from { opacity: 0; transform: translateY(18px) scale(0.985); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
-@keyframes login-content-enter {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: translateY(0); }
+@keyframes login-field-enter {
+  from { opacity: 0; transform: translateX(-6px); }
+  to { opacity: 1; transform: translateX(0); }
 }
-@keyframes login-orbit {
-  from { transform: translate3d(-2%, -1%, 0) scale(0.96); }
-  to { transform: translate3d(3%, 2%, 0) scale(1.04); }
+@keyframes login-gradient-move {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
 }
-@keyframes login-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-8px); }
+@keyframes checkmark-draw {
+  0% { stroke-dashoffset: 24; }
+  100% { stroke-dashoffset: 0; }
+}
+@keyframes pulse-gold {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(198, 155, 67, 0.4); }
+  50% { opacity: 0.6; box-shadow: 0 0 0 8px rgba(198, 155, 67, 0); }
 }
 @keyframes login-shake {
   0%, 100% { transform: translateX(0); }
   20%, 60% { transform: translateX(-5px); }
   40%, 80% { transform: translateX(5px); }
 }
-.login-card-enter { animation: login-card-enter 720ms cubic-bezier(.2,.75,.25,1) both; }
-.login-content-enter { animation: login-content-enter 620ms cubic-bezier(.2,.75,.25,1) both; }
-.login-orbit { animation: login-orbit 16s ease-in-out infinite alternate; }
-.login-float { animation: login-float 5s ease-in-out infinite; }
+.login-card-enter { animation: login-card-enter 700ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+.login-field-enter { animation: login-field-enter 500ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+.login-gradient-move {
+  animation: login-gradient-move 10s ease-in-out infinite alternate;
+  background: linear-gradient(135deg, rgba(198,155,67,0.06), rgba(198,155,67,0.02), rgba(79,70,229,0.04));
+  background-size: 200% 200%;
+}
+.checkmark-draw {
+  animation: checkmark-draw 400ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+.pulse-gold {
+  animation: pulse-gold 2.5s ease-in-out infinite;
+}
 .login-shake { animation: login-shake 420ms ease-in-out; }
 @media (prefers-reduced-motion: reduce) {
-  .login-card-enter, .login-content-enter, .login-orbit, .login-float, .login-shake {
+  .login-card-enter, .login-field-enter, .login-gradient-move, .checkmark-draw, .pulse-gold, .login-shake {
     animation: none !important;
+  }
+  .login-gradient-move {
+    background: linear-gradient(135deg, rgba(198,155,67,0.04) 0%, rgba(198,155,67,0.02) 50%, rgba(79,70,229,0.02) 100%);
+    background-size: 100% 100%;
   }
 }
 
