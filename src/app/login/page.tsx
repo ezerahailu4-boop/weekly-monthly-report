@@ -196,6 +196,10 @@ export function LoginForm() {
     <main className="relative isolate flex min-h-[100svh] items-center justify-center overflow-hidden bg-background px-4 py-8 text-foreground sm:px-6 sm:py-12">
       {/* Premium gradient mesh background */}
       <div className="login-gradient-move absolute inset-0 -z-10 pointer-events-none" />
+      {/* Large watermark logo behind form */}
+      <div className="login-watermark absolute inset-0 -z-10 pointer-events-none">
+        <img src="/logo.jpg" alt="" aria-hidden="true" />
+      </div>
 
       {/* Top-right theme toggle */}
       <div className="fixed right-4 top-4 z-40 sm:right-6 sm:top-6">
@@ -204,9 +208,9 @@ export function LoginForm() {
 
       <div className="relative z-10 w-full max-w-[760px]">
         {/* Split layout: navy brand panel + form */}
-        <div className="grid grid-cols-[minmax(320px,46%)_1fr] gap-0 rounded-[24px] border border-border bg-white shadow-[0_40px_100px_-40px_rgba(9,23,42,0.35)] lg:min-h-[680px] overflow-hidden">
+        <div className="grid grid-cols-[minmax(320px,46%)_1fr] gap-0 rounded-[24px] border border-border/60 bg-white/70 backdrop-blur-md shadow-[0_40px_100px_-40px_rgba(9,23,42,0.35)] lg:min-h-[680px] overflow-hidden">
           {/* Brand panel */}
-          <section className="relative overflow-hidden bg-sidebar flex flex-col justify-between p-6 sm:p-8 lg:p-10 border-r border-sidebar-border">
+          <section className="relative overflow-hidden bg-sidebar/90 backdrop-blur-md flex flex-col justify-between p-6 sm:p-8 lg:p-10 border-r border-sidebar-border">
             {/* Gradient glow accents */}
             <div className="absolute inset-0 -z-10 pointer-events-none">
               <PhyllotaxisDotRing className="inset-0 -z-10 pointer-events-none" mode={loading ? "load" : success ? "ok" : "idle"} />
@@ -245,7 +249,7 @@ export function LoginForm() {
           </section>
 
           {/* Form panel */}
-          <section className="flex flex-col h-full bg-card p-6 sm:p-8">
+          <section className="flex flex-col h-full bg-card/70 backdrop-blur-md p-6 sm:p-8">
             <div className="flex-grow flex flex-col">
               <div className="flex-1 flex flex-col items-center justify-center lg:items-start lg:justify-start">
                 <div className="lg:mb-8 flex flex-col items-center lg:items-start text-center lg:text-left max-w-[390px]">
