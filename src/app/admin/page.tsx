@@ -71,12 +71,19 @@ export default async function AdminPage({
       ? params.tab
       : "analytics";
 
+  // UUID validation regex (8-4-4-4-12 hex chars).
+  const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  function safeCompanyId(value: string | undefined): string | null {
+    if (!value || value.trim() === "") return null;
+    if (!UUID_REGEX.test(value.trim())) return null;
+    return value.trim();
+  }
+
   // Super admin selects which company to manage; others see their own.
-  // An empty string company_id (e.g. from ?company_id=) is treated as "not provided".
-  const rawCompanyId =
-    isSuperAdmin && typeof params.company_id === "string"
-      ? params.company_id || null
-      : null;
+  // Empty or invalid company_id (e.g. ?company_id= or ?company_id=garbage)
+  // is treated as "not provided" — never cast to uuid unsafely.
+  const rawCompanyId = isSuperAdmin ? safeCompanyId(params.company_id) : null;
 
   const selectedCompanyId = rawCompanyId ?? (user.company_id ?? null);
 
