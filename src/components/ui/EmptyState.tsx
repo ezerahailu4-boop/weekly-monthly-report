@@ -28,14 +28,14 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <div
-      className={`flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-lg border border-dashed border-border bg-card/60 ${className}`}
+      className={`flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-xl border border-dashed border-border bg-card/50 ${className}`}
       role="region"
       aria-label={title}
     >
-      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-muted/40 text-muted-foreground ring-1 ring-border/50 mb-4">
+      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-muted/40 text-muted-foreground mb-4">
         {icon || (
           <svg
-            className="h-6 w-6"
+            className="h-8 w-8"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -45,20 +45,20 @@ export function EmptyState({
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
-              d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"
+              d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h7a2 2 0 012 2v14a2 2 0 01-2 2z"
             />
           </svg>
         )}
       </div>
-      <h4 className="text-base font-semibold text-foreground tracking-tight">
+      <h2 className="text-lg sm:text-xl font-semibold text-foreground tracking-tight">
         {title}
-      </h4>
-      <p className="mt-1.5 text-sm text-muted-foreground max-w-sm leading-relaxed">
+      </h2>
+      <p className="mt-2 text-sm sm:text-base text-muted-foreground max-w-sm leading-relaxed">
         {description}
       </p>
 
       {(actionLabel || secondaryActionLabel) && (
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           {actionLabel && onAction && (
             <Button
               variant="brand"

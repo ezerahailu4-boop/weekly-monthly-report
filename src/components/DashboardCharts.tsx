@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Area,
   AreaChart,
@@ -177,12 +177,72 @@ export function StatusChart({ submitted, awaitingReview, drafts }: StatusChartPr
 }
 
 export interface TrendChartProps {
-  data: { month: string; count: number }[];
-  label: string;
+  reports: { created_at: string; status: string }[];
+  range: "7d" | "30d" | "12m";
+  onRangeChange?: (range: "7d" | "30d" | "12m") => void;
+  label?: string;
 }
 
-export function TrendChart({ data, label }: TrendChartProps) {
-  const [range, setRange] = useState<"7d" | "30d" | "12m">("30d");
+function getRangeLabel(range: "7d" | "30d" | "12m"): string {
+  return { "7d": "7 days", "30d": "30 days", "12m": "12 months" }[range];
+}
+
+function computeTrendBuckets(
+  reports: { created_at: string; status: string }[],
+  range: "7d" | "30d" | "12m",
+): { month: string; count: number }[] {
+  const now = new Date();
+  const filed = reports.filter((r) => r.status !== "draft");
+
+  if (range === "12m") {
+    return Array.from({ length: 12 }, (_, i) => {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (11 - i), 1));
+      const count = filed.filter((r) => {
+        const rd = new Date(r.created_at);
+        return rd.getUTCFullYear() === d.getUTCFullYear() && rd.getUTCMonth() === d.getUTCMonth();
+      }).length;
+      return { month: `${SHORT_MONTHS[d.getUTCMonth()]} '${String(d.getUTCFullYear()).slice(-2)}`, count };
+    });
+  }
+
+  if (range === "7d") {
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - (6 - i)));
+      const count = filed.filter((r) => {
+        const rd = new Date(r.created_at);
+        return rd.toDateString() === d.toDateString();
+      }).length;
+      return { month: SHORT_MONTHS[d.getUTCDay()], count };
+    });
+  }
+
+  // 30d — weekly buckets over last 4 weeks
+  return Array.from({ length: 4 }, (_, i) => {
+    const weekStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - (3 - i) * 7));
+    const count = filed.filter((r) => {
+      const rd = new Date(r.created_at);
+      const rdDay = rd.getUTCDate();
+      const startDay = weekStart.getUTCDate();
+      return rdDay >= startDay && rdDay < startDay + 7;
+    }).length;
+    return { month: `Week ${4 - i}`, count };
+  });
+}
+
+export function TrendChart({
+  reports,
+  range = "30d",
+  onRangeChange,
+  label = "Monthly filing trend",
+}: TrendChartProps) {
+  const [activeRange, setActiveRange] = useState<"7d" | "30d" | "12m">(range);
+  const data = computeTrendBuckets(reports, activeRange);
+
+  useEffect(() => {
+    if (onRangeChange && activeRange !== range) {
+      onRangeChange(activeRange);
+    }
+  }, [activeRange, range, onRangeChange]);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
@@ -193,23 +253,29 @@ export function TrendChart({ data, label }: TrendChartProps) {
             { value: "7d" as const, label: "7 days" },
             { value: "30d" as const, label: "30 days" },
             { value: "12m" as const, label: "12 months" },
-          ].map((r) => (
-            <button
-              key={r.value}
-              type="button"
-              onClick={() => setRange(r.value)}
-              aria-pressed={range === r.value}
-              aria-label={`Range ${r.label} ${range === r.value ? "selected" : ""}`}
-              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
-                range === r.value
-                  ? "bg-brand text-brand-foreground shadow-sm"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
-              }`}
-            >
-              {r.label}
-            </button>
-          ))}
+          ].map((r) => {
+            const isSelected = activeRange === r.value;
+            return (
+              <button
+                key={r.value}
+                type="button"
+                onClick={() => setActiveRange(r.value)}
+                aria-pressed={isSelected}
+                aria-label={`Range ${r.label} ${isSelected ? "selected" : ""}`}
+                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
+                  isSelected
+                    ? "bg-brand text-brand-foreground shadow-sm"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                }`}
+              >
+                {r.label}
+              </button>
+            );
+          })}
         </div>
+        <span className="text-[10px] font-medium text-muted-foreground">
+          {getRangeLabel(activeRange)}
+        </span>
       </div>
       <ResponsiveContainer width="100%" height={280}>
         <AreaChart data={data} margin={{ top: 8, right: 20, bottom: 8, left: 0 }}>

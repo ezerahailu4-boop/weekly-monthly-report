@@ -708,7 +708,8 @@ export default async function DashboardPage({
                 drafts={reportList.filter((r) => r.status === "draft").length}
               />
               <TrendChart
-                data={monthlyTrend}
+                reports={allReportList}
+                range="30d"
                 label="Monthly filing trend"
               />
               <ComplianceChart

@@ -177,7 +177,7 @@ export function StatusBoard({ reports, tasks, plans }: StatusBoardProps) {
       {/* ── Top Metric Cards ── */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="glass-card rounded-2xl border border-border p-5 shadow-sm relative overflow-hidden group transition hover:-translate-y-0.5 hover:shadow-md">
-          <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/10 text-blue-700 dark:text-blue-300"><IconBarChart size={20} /></div>
+          <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand ring-1 ring-brand-100"><IconBarChart size={20} /></div>
           <p className="text-xs font-semibold uppercase tracking-wider text-body mb-1">Weekly Submitted</p>
           <p className="font-display text-3xl sm:text-4xl font-extrabold text-heading tabular-nums">
             {submittedWeekly}
@@ -188,7 +188,7 @@ export function StatusBoard({ reports, tasks, plans }: StatusBoardProps) {
           </div>
         </div>
         <div className="glass-card rounded-2xl border border-border p-5 shadow-sm relative overflow-hidden group transition hover:-translate-y-0.5 hover:shadow-md">
-          <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/10 text-violet-700 dark:text-violet-300"><IconFileText size={20} /></div>
+          <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-warning-50 text-warning-700 ring-1 ring-warning-100"><IconFileText size={20} /></div>
           <p className="text-xs font-semibold uppercase tracking-wider text-body mb-1">Monthly Submitted</p>
           <p className="font-display text-3xl sm:text-4xl font-extrabold text-heading tabular-nums">
             {submittedMonthly}
@@ -209,7 +209,7 @@ export function StatusBoard({ reports, tasks, plans }: StatusBoardProps) {
           </div>
         </div>
         <div className="glass-card rounded-2xl border border-border p-5 shadow-sm relative overflow-hidden group transition hover:-translate-y-0.5 hover:shadow-md">
-          <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"><IconLayers size={20} /></div>
+          <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand ring-1 ring-brand-100"><IconLayers size={20} /></div>
           <p className="text-xs font-semibold uppercase tracking-wider text-body mb-1">Resolution Rate</p>
           <p className="font-display text-3xl sm:text-4xl font-extrabold text-heading tabular-nums">
             {resolutionRate}%
@@ -226,7 +226,7 @@ export function StatusBoard({ reports, tasks, plans }: StatusBoardProps) {
         <div className="chart-card p-5 flex flex-col">
           <div className="flex items-center justify-between mb-5">
             <div className="flex items-center gap-2">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-blue-700 dark:text-blue-300">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand ring-1 ring-brand-100">
                 <IconTrendingUp size={16} />
               </span>
               <div>
@@ -260,7 +260,7 @@ export function StatusBoard({ reports, tasks, plans }: StatusBoardProps) {
         <div className="chart-card p-5 flex flex-col">
           <div className="flex items-center justify-between mb-5">
             <div className="flex items-center gap-2">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-deep-emerald/10 text-deep-emerald">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-warning-50 text-warning-700 ring-1 ring-warning-100">
                 <IconTarget size={16} />
               </span>
               <div>
@@ -345,13 +345,13 @@ export function StatusBoard({ reports, tasks, plans }: StatusBoardProps) {
           <div className="mt-4 flex items-center justify-between gap-4 px-2">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-success-600" />
-              <span className="text-xs font-medium text-heading">
+              <span className="text-xs font-medium text-foreground">
                 {totalSubmitted - totalDraft} Active Filings
               </span>
             </div>
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-warning-600" />
-              <span className="text-xs font-medium text-body">{totalDraft} Drafts</span>
+              <span className="text-xs font-medium text-muted-foreground">{totalDraft} Drafts</span>
             </div>
           </div>
         </div>

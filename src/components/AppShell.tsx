@@ -443,6 +443,13 @@ export function AppShell({ user, title, subtitle, children }: AppShellProps) {
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
+      {/* Skip to content */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-primary focus:text-primary-foreground focus:rounded-md"
+      >
+        Skip to main content
+      </a>
       {/* Desktop Sidebar */}
       <aside
         className={`hidden lg:flex flex-col border-r border-sidebar-border transition-[width] duration-200 ease-in-out z-30 shrink-0 sticky top-0 h-screen ${
@@ -644,7 +651,7 @@ export function AppShell({ user, title, subtitle, children }: AppShellProps) {
         </header>
 
         {/* Content View */}
-        <main className="flex-1 w-full">{children}</main>
+        <main id="main-content" className="flex-1 w-full">{children}</main>
 
         {/* Command Palette */}
         <CommandPalette
