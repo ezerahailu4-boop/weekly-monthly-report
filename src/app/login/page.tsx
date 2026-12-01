@@ -193,7 +193,7 @@ export function LoginForm() {
   }
 
   return (
-    <main className="relative isolate flex min-h-[100svh] items-center justify-center overflow-hidden bg-background px-4 py-8 text-foreground sm:px-6 sm:py-12">
+    <main className="relative isolate min-h-[100svh] overflow-x-hidden bg-background px-4 py-8 text-foreground sm:px-6 sm:py-12 lg:flex lg:items-center lg:justify-center lg:overflow-hidden">
       {/* Premium gradient mesh background */}
       <div className="login-gradient-move absolute inset-0 -z-10 pointer-events-none" />
       {/* Large watermark logo behind form */}
@@ -208,9 +208,9 @@ export function LoginForm() {
 
       <div className="relative z-10 w-full max-w-[760px]">
         {/* Split layout: navy brand panel + form */}
-        <div className="grid grid-cols-[minmax(320px,46%)_1fr] gap-0 rounded-[24px] border border-border/60 bg-white/70 backdrop-blur-md shadow-[0_40px_100px_-40px_rgba(9,23,42,0.35)] lg:min-h-[680px] overflow-hidden">
+        <div className="grid gap-0 rounded-[24px] border border-border/60 bg-white/70 backdrop-blur-md shadow-[0_40px_100px_-40px_rgba(9,23,42,0.35)] overflow-hidden lg:grid-cols-[minmax(320px,46%)_1fr] lg:min-h-[680px]">
           {/* Brand panel */}
-          <section className="relative overflow-hidden bg-sidebar/90 backdrop-blur-md flex flex-col justify-between p-6 sm:p-8 lg:p-10 border-r border-sidebar-border">
+          <section className="relative overflow-hidden bg-sidebar/90 backdrop-blur-md flex flex-col justify-between p-6 sm:p-8 lg:p-10 lg:border-r lg:border-sidebar-border">
             {/* Gradient glow accents */}
             <div className="absolute inset-0 -z-10 pointer-events-none">
               <PhyllotaxisDotRing className="inset-0 -z-10 pointer-events-none" mode={loading ? "load" : success ? "ok" : "idle"} />

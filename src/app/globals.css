@@ -582,7 +582,7 @@ table, .tabular-nums, [data-tabular] {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: clamp(420px, 60vw, 800px);
+  width: clamp(320px, 55vw, 700px);
   height: auto;
   transform: translate(-50%, -50%) rotate(-6deg);
   filter: grayscale(60%) brightness(0.4);
