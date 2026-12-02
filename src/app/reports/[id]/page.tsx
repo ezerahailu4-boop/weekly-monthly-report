@@ -7,6 +7,7 @@ import { renderReportHtml } from "@/lib/reportHtml";
 import { StatusBadge } from "@/components/StatusBadge";
 import { ReportActionButtons } from "@/components/ReportActionButtons";
 import {
+  IconAlertCircle,
   IconBuilding,
   IconCalendar,
   IconMessageSquare,
@@ -25,7 +26,7 @@ export default async function ReportDetailPage({
 }) {
   const { id } = await params;
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) redirect(`/login?next=/reports/${id}`);
 
   const rows = await sql`
     SELECT r.id, r.user_id, r.company_id, c.name as company_name, r.report_type,
@@ -51,7 +52,25 @@ export default async function ReportDetailPage({
   const isOwner = user.id === row.user_id;
   const isOwnerOrAdmin = isOwner || isPrivileged;
 
-  if (!isOwnerOrAdmin) notFound();
+  if (!isOwnerOrAdmin) {
+    return (
+      <div className="mx-auto max-w-xl px-4 sm:px-6 lg:px-8 py-12 sm:py-16 text-center">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+          <IconAlertCircle size={32} />
+        </div>
+        <h2 className="mt-6 text-xl font-bold text-foreground">You cannot open this report</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          You do not have permission to view report <code className="font-mono text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded">{id}</code>.
+          It may belong to a different company, or your access may have changed.
+        </p>
+        <div className="mt-8">
+          <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-brand-foreground shadow-md hover:-translate-y-0.5 hover:shadow-lg transition-all">
+            <IconBuilding size={14} /> Back to Dashboard
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   const [windowStatus, settings] = await Promise.all([
     getReportingWindowStatus(),
