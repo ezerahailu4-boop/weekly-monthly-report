@@ -157,7 +157,7 @@ export function StatusBoard({ reports, tasks, plans }: StatusBoardProps) {
 
       <section className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-7 print:shadow-none">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">Executive reporting</p><h3 className="mt-1 font-display text-xl font-extrabold text-foreground">Group performance brief</h3><p className="mt-1 text-sm text-muted-foreground">A live summary with a drill-down for every task, plan, and filing.</p></div>
+          <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-accent-strong dark:text-accent">Executive reporting</p><h3 className="mt-1 font-display text-xl font-extrabold text-foreground">Group performance brief</h3><p className="mt-1 text-sm text-muted-foreground">A live summary with a drill-down for every task, plan, and filing.</p></div>
           <button type="button" onClick={() => window.print()} className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm hover:opacity-90 print:hidden">Print / Save as PDF</button>
         </div>
         <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">

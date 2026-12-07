@@ -2,6 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Image from "next/image";
 import Link from "next/link";
 import {
   IconAlertCircle,
@@ -198,7 +199,7 @@ export function LoginForm() {
       <div className="login-gradient-move absolute inset-0 -z-10 pointer-events-none" />
       {/* Large watermark logo behind form */}
       <div className="login-watermark absolute inset-0 -z-10 pointer-events-none">
-        <img src="/logo.jpg" alt="" aria-hidden="true" />
+        <Image src="/logo.jpg" width={700} height={700} alt="" aria-hidden="true" />
       </div>
 
       {/* Top-right theme toggle */}
@@ -208,7 +209,7 @@ export function LoginForm() {
 
       <div className="relative z-10 w-full max-w-[760px]">
         {/* Split layout: navy brand panel + form */}
-        <div className="grid gap-0 rounded-[24px] border border-border/60 bg-white/70 backdrop-blur-md shadow-[0_40px_100px_-40px_rgba(9,23,42,0.35)] overflow-hidden lg:grid-cols-[minmax(320px,46%)_1fr] lg:min-h-[680px]">
+        <div className="grid gap-0 rounded-[24px] border border-border/60 bg-card/85 backdrop-blur-md shadow-[0_40px_100px_-40px_rgba(9,23,42,0.35)] overflow-hidden lg:grid-cols-[minmax(320px,46%)_1fr] lg:min-h-[680px]">
           {/* Brand panel */}
           <section className="relative overflow-hidden bg-sidebar/90 backdrop-blur-md flex flex-col justify-between p-6 sm:p-8 lg:p-10 lg:border-r lg:border-sidebar-border">
             {/* Gradient glow accents */}
@@ -342,7 +343,7 @@ export function LoginForm() {
                         </label>
                         <Link
                           href="/forgot-password"
-                          className="rounded text-xs font-semibold text-muted-foreground transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="rounded text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           Forgot your password?
                         </Link>

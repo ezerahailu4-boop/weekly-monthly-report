@@ -158,7 +158,7 @@ function SidebarContent({
                       <span className="truncate">{link.label}</span>
                     )}
                     {(!collapsed || mobile) && link.active && (
-                      <span className="ml-auto h-1.5 w-1.5 rounded-full text-sidebar-active-icon" />
+                      <span className="ml-auto h-1.5 w-1.5 rounded-full bg-brand" />
                     )}
                   </Link>
                 );
@@ -169,16 +169,16 @@ function SidebarContent({
 
         {/* Quick filing action card */}
         {(!collapsed || mobile) && (
-          <div className="mx-0.5 mt-3 rounded-xl border border-dashed border-sidebar-border bg-card/60 p-3 shadow-2xs">
-            <p className="text-xs font-semibold text-foreground">File a report</p>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">
+          <div className="mx-0.5 mt-3 rounded-xl border border-sidebar-light-divider bg-sidebar-light-active-bg/80 p-3 shadow-2xs">
+            <p className="text-xs font-semibold text-sidebar-light-text">File a report</p>
+            <p className="mt-0.5 text-[11px] text-sidebar-light-icon">
               Official governance submission
             </p>
             <div className="mt-2.5 flex flex-col gap-1.5">
               <Link
                 href="/reports/new/weekly"
                 onClick={onNavigate}
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-all duration-150 hover:opacity-90 active:scale-[0.98] shadow-2xs"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-brand-foreground transition-all duration-150 hover:opacity-90 active:scale-[0.98] shadow-2xs"
               >
                 <IconPlus size={12} />
                 Weekly Report
@@ -186,9 +186,9 @@ function SidebarContent({
               <Link
                 href="/reports/new/monthly"
                 onClick={onNavigate}
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-all duration-150 hover:bg-muted active:scale-[0.98]"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-sidebar-light-text transition-all duration-150 hover:bg-white/10 active:scale-[0.98]"
               >
-                <IconFileText size={12} className="text-muted-foreground" />
+                <IconFileText size={12} className="text-sidebar-light-icon" />
                 Monthly Report
               </Link>
             </div>
@@ -242,7 +242,7 @@ function SidebarContent({
           <button
             type="button"
             onClick={onToggleCollapse}
-            className="hidden lg:flex w-full items-center justify-center gap-1.5 rounded-lg py-1.5 text-sidebar-light-text transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground cursor-pointer"
+            className="hidden lg:flex w-full items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-medium text-sidebar-light-icon transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground cursor-pointer"
           >
             <IconChevronLeft size={14} />
             <span>Collapse</span>

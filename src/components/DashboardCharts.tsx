@@ -372,7 +372,7 @@ export function ComplianceChart({
             />
             <Tooltip
               contentStyle={tooltipStyle}
-              formatter={(value: any) => {
+              formatter={(value) => {
                 const v = typeof value === "number" ? value : 0;
                 const item = departmentData.find((d) => d.rate === Math.round(v));
                 const filed = item?.filed ?? 0;

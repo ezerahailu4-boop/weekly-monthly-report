@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap");
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -30,9 +29,10 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent: var(--sidebar-accent);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  /* Brand palette: navy, white, and gold. */
+
+  /* Brand palette: executive navy, crisp slate white, and warm gold. */
   --color-gold: var(--accent);
-  --color-gold-foreground: var(--foreground);
+  --color-gold-foreground: var(--accent-foreground);
   --color-champagne: color-mix(in srgb, var(--accent) 16%, var(--card));
   --color-champagne-foreground: var(--foreground);
   --color-deep-emerald: var(--primary);
@@ -44,9 +44,9 @@
   --color-heading: var(--foreground);
   --color-heading-foreground: var(--background);
 
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-display: "Playfair Display", Georgia, serif;
-  --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", Consolas, monospace;
+  --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: var(--font-jakarta), var(--font-inter), -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -55,165 +55,8 @@
   --radius-2xl: calc(var(--radius) + 8px);
 }
 
-/* Map legacy status utilities to the same navy and gold brand palette. */
+/* Semantic status & brand scales — adapt automatically across light & dark themes. */
 @theme inline {
-  --color-emerald-50: color-mix(in srgb, var(--brand) 5%, var(--card));
-  --color-emerald-100: color-mix(in srgb, var(--brand) 10%, var(--card));
-  --color-emerald-200: color-mix(in srgb, var(--brand) 20%, var(--card));
-  --color-emerald-300: var(--brand);
-  --color-emerald-400: var(--brand);
-  --color-emerald-500: var(--brand);
-  --color-emerald-600: var(--brand);
-  --color-emerald-700: var(--brand);
-  --color-emerald-800: var(--brand);
-  --color-emerald-900: var(--brand);
-  --color-emerald-950: var(--brand);
-  --color-green-50: var(--color-emerald-50);
-  --color-green-100: var(--color-emerald-100);
-  --color-green-200: var(--color-emerald-200);
-  --color-green-300: var(--color-emerald-300);
-  --color-green-400: var(--color-emerald-400);
-  --color-green-500: var(--color-emerald-500);
-  --color-green-600: var(--color-emerald-600);
-  --color-green-700: var(--color-emerald-700);
-  --color-green-800: var(--color-emerald-800);
-  --color-green-900: var(--color-emerald-900);
-  --color-green-950: var(--color-emerald-950);
-  --color-blue-50: var(--color-emerald-50);
-  --color-blue-100: var(--color-emerald-100);
-  --color-blue-200: var(--color-emerald-200);
-  --color-blue-300: var(--color-emerald-300);
-  --color-blue-400: var(--color-emerald-400);
-  --color-blue-500: var(--color-emerald-500);
-  --color-blue-600: var(--color-emerald-600);
-  --color-blue-700: var(--color-emerald-700);
-  --color-blue-800: var(--color-emerald-800);
-  --color-blue-900: var(--color-emerald-900);
-  --color-blue-950: var(--color-emerald-950);
-  --color-cyan-50: var(--color-emerald-50);
-  --color-cyan-100: var(--color-emerald-100);
-  --color-cyan-200: var(--color-emerald-200);
-  --color-cyan-300: var(--color-emerald-300);
-  --color-cyan-400: var(--color-emerald-400);
-  --color-cyan-500: var(--color-emerald-500);
-  --color-cyan-600: var(--color-emerald-600);
-  --color-cyan-700: var(--color-emerald-700);
-  --color-cyan-800: var(--color-emerald-800);
-  --color-cyan-900: var(--color-emerald-900);
-  --color-cyan-950: var(--color-emerald-950);
-  --color-teal-50: var(--color-emerald-50);
-  --color-teal-100: var(--color-emerald-100);
-  --color-teal-200: var(--color-emerald-200);
-  --color-teal-300: var(--color-emerald-300);
-  --color-teal-400: var(--color-emerald-400);
-  --color-teal-500: var(--color-emerald-500);
-  --color-teal-600: var(--color-emerald-600);
-  --color-teal-700: var(--color-emerald-700);
-  --color-teal-800: var(--color-emerald-800);
-  --color-teal-900: var(--color-emerald-900);
-  --color-teal-950: var(--color-emerald-950);
-  --color-indigo-50: var(--color-emerald-50);
-  --color-indigo-100: var(--color-emerald-100);
-  --color-indigo-200: var(--color-emerald-200);
-  --color-indigo-300: var(--color-emerald-300);
-  --color-indigo-400: var(--color-emerald-400);
-  --color-indigo-500: var(--color-emerald-500);
-  --color-indigo-600: var(--color-emerald-600);
-  --color-indigo-700: var(--color-emerald-700);
-  --color-indigo-800: var(--color-emerald-800);
-  --color-indigo-900: var(--color-emerald-900);
-  --color-indigo-950: var(--color-emerald-950);
-  --color-purple-50: var(--color-emerald-50);
-  --color-purple-100: var(--color-emerald-100);
-  --color-purple-200: var(--color-emerald-200);
-  --color-purple-300: var(--color-emerald-300);
-  --color-purple-400: var(--color-emerald-400);
-  --color-purple-500: var(--color-emerald-500);
-  --color-purple-600: var(--color-emerald-600);
-  --color-purple-700: var(--color-emerald-700);
-  --color-purple-800: var(--color-emerald-800);
-  --color-purple-900: var(--color-emerald-900);
-  --color-purple-950: var(--color-emerald-950);
-  --color-sky-50: var(--color-emerald-50);
-  --color-sky-100: var(--color-emerald-100);
-  --color-sky-200: var(--color-emerald-200);
-  --color-sky-300: var(--color-emerald-300);
-  --color-sky-400: var(--color-emerald-400);
-  --color-sky-500: var(--color-emerald-500);
-  --color-sky-600: var(--color-emerald-600);
-  --color-sky-700: var(--color-emerald-700);
-  --color-sky-800: var(--color-emerald-800);
-  --color-sky-900: var(--color-emerald-900);
-  --color-sky-950: var(--color-emerald-950);
-  --color-violet-50: var(--color-emerald-50);
-  --color-violet-100: var(--color-emerald-100);
-  --color-violet-200: var(--color-emerald-200);
-  --color-violet-300: var(--color-emerald-300);
-  --color-violet-400: var(--color-emerald-400);
-  --color-violet-500: var(--color-emerald-500);
-  --color-violet-600: var(--color-emerald-600);
-  --color-violet-700: var(--color-emerald-700);
-  --color-violet-800: var(--color-emerald-800);
-  --color-violet-900: var(--color-emerald-900);
-  --color-violet-950: var(--color-emerald-950);
-
-  --color-amber-50: color-mix(in srgb, var(--accent) 7%, var(--card));
-  --color-amber-100: color-mix(in srgb, var(--accent) 14%, var(--card));
-  --color-amber-200: color-mix(in srgb, var(--accent) 25%, var(--card));
-  --color-amber-300: var(--accent);
-  --color-amber-400: var(--accent);
-  --color-amber-500: var(--accent);
-  --color-amber-600: var(--accent-strong);
-  --color-amber-700: var(--accent-strong);
-  --color-amber-800: var(--accent-strong);
-  --color-amber-900: var(--accent-strong);
-  --color-amber-950: var(--sidebar);
-  --color-yellow-50: var(--color-amber-50);
-  --color-yellow-100: var(--color-amber-100);
-  --color-yellow-200: var(--color-amber-200);
-  --color-yellow-300: var(--color-amber-300);
-  --color-yellow-400: var(--color-amber-400);
-  --color-yellow-500: var(--color-amber-500);
-  --color-yellow-600: var(--color-amber-600);
-  --color-yellow-700: var(--color-amber-700);
-  --color-yellow-800: var(--color-amber-800);
-  --color-yellow-900: var(--color-amber-900);
-  --color-yellow-950: var(--color-amber-950);
-  --color-orange-50: var(--color-amber-50);
-  --color-orange-100: var(--color-amber-100);
-  --color-orange-200: var(--color-amber-200);
-  --color-orange-300: var(--color-amber-300);
-  --color-orange-400: var(--color-amber-400);
-  --color-orange-500: var(--color-amber-500);
-  --color-orange-600: var(--color-amber-600);
-  --color-orange-700: var(--color-amber-700);
-  --color-orange-800: var(--color-amber-800);
-  --color-orange-900: var(--color-amber-900);
-  --color-orange-950: var(--color-amber-950);
-  --color-red-50: var(--color-amber-50);
-  --color-red-100: var(--color-amber-100);
-  --color-red-200: var(--color-amber-200);
-  --color-red-300: var(--color-amber-300);
-  --color-red-400: var(--color-amber-400);
-  --color-red-500: var(--color-amber-500);
-  --color-red-600: var(--color-amber-600);
-  --color-red-700: var(--color-amber-700);
-  --color-red-800: var(--color-amber-800);
-  --color-red-900: var(--color-amber-900);
-  --color-red-950: var(--color-amber-950);
-  --color-rose-50: var(--color-amber-50);
-  --color-rose-100: var(--color-amber-100);
-  --color-rose-200: var(--color-amber-200);
-  --color-rose-300: var(--color-amber-300);
-  --color-rose-400: var(--color-amber-400);
-  --color-rose-500: var(--color-amber-500);
-  --color-rose-600: var(--color-amber-600);
-  --color-rose-700: var(--color-amber-700);
-  --color-rose-800: var(--color-amber-800);
-  --color-rose-900: var(--color-amber-900);
-  --color-rose-950: var(--color-amber-950);
-
-  /* Semantic status colours (light theme) — green / amber / red. */
   --color-success-50: var(--success-bg);
   --color-success-100: var(--success-bg);
   --color-success-200: color-mix(in srgb, var(--success-text) 25%, var(--card));
@@ -250,33 +93,33 @@
   --color-destructive-900: var(--destructive-text);
   --color-destructive-950: var(--destructive-text);
 
-  /* Indigo accent scale. */
-  --color-indigo-50: color-mix(in srgb, var(--primary) 12%, var(--card));
-  --color-indigo-100: color-mix(in srgb, var(--primary) 20%, var(--card));
-  --color-indigo-200: color-mix(in srgb, var(--primary) 35%, var(--card));
-  --color-indigo-300: color-mix(in srgb, var(--primary) 55%, var(--card));
-  --color-indigo-400: color-mix(in srgb, var(--primary) 70%, var(--card));
-  --color-indigo-500: var(--primary);
-  --color-indigo-600: var(--primary);
-  --color-indigo-700: var(--primary);
-  --color-indigo-800: var(--primary);
-  --color-indigo-900: var(--primary);
-  --color-indigo-950: var(--primary);
+  /* Info / Submitted / Role semantic blue scale. */
+  --color-indigo-50: var(--info-bg);
+  --color-indigo-100: var(--info-bg);
+  --color-indigo-200: var(--info-border);
+  --color-indigo-300: color-mix(in srgb, var(--info-text) 55%, var(--card));
+  --color-indigo-400: color-mix(in srgb, var(--info-text) 75%, var(--card));
+  --color-indigo-500: var(--info-dot);
+  --color-indigo-600: var(--info-dot);
+  --color-indigo-700: var(--info-text);
+  --color-indigo-800: var(--info-text);
+  --color-indigo-900: var(--info-text);
+  --color-indigo-950: var(--info-text);
 
-  /* Brand scale — proper contrast steps for gold: light tints for badges, dark shades for text. */
-  --color-brand-50: color-mix(in srgb, var(--primary) 12%, var(--card));
-  --color-brand-100: color-mix(in srgb, var(--primary) 20%, var(--card));
-  --color-brand-200: color-mix(in srgb, var(--primary) 35%, var(--card));
-  --color-brand-300: color-mix(in srgb, var(--primary) 55%, var(--card));
-  --color-brand-400: color-mix(in srgb, var(--primary) 70%, var(--card));
-  --color-brand-500: var(--primary);
-  --color-brand-600: color-mix(in srgb, var(--primary) 85%, #2A1E00);
-  --color-brand-700: color-mix(in srgb, var(--primary) 92%, #2A1E00);
-  --color-brand-800: color-mix(in srgb, var(--primary) 96%, #2A1E00);
-  --color-brand-900: #2A1E00;
-  --color-brand-950: #1A1508;
+  /* Gold brand scale — high-contrast dark bronze in light mode, warm champagne in dark mode. */
+  --color-brand-50: color-mix(in srgb, var(--brand) 10%, var(--card));
+  --color-brand-100: color-mix(in srgb, var(--brand) 22%, var(--card));
+  --color-brand-200: color-mix(in srgb, var(--brand) 36%, var(--card));
+  --color-brand-300: #E6CA7D;
+  --color-brand-400: #D7B35D;
+  --color-brand-500: var(--brand);
+  --color-brand-600: #9E741E;
+  --color-brand-700: #78550B;
+  --color-brand-800: #593E06;
+  --color-brand-900: #3B2804;
+  --color-brand-950: #1F1502;
 
-  /* Sidebar light-theme surface colours — resolve bg-sidebar-light-bg / text-sidebar-light-* etc. */
+  /* Sidebar light-theme surface colours. */
   --color-sidebar-light-bg: var(--sidebar-light-bg);
   --color-sidebar-light-text: var(--sidebar-light-text);
   --color-sidebar-light-icon: var(--sidebar-light-icon);
@@ -290,130 +133,155 @@
   --color-sidebar-light-profile-desc: var(--sidebar-light-profile-desc);
 }
 
-/* ─── Light Theme · Polished SaaS · Indigo accent, white cards, dark navy sidebar ─── */
+/* ─── Light Theme · Modern Executive SaaS · Deep Navy Primary, Crisp White Cards, Gold Accent ─── */
 :root {
   --radius: 0.875rem;
 
-  --background: #F5F7FB;
-  --foreground: #14273D;
+  --background: #F8FAFC;
+  --foreground: #0F172A;
 
   --card: #FFFFFF;
-  --card-foreground: #14273D;
+  --card-foreground: #0F172A;
 
   --popover: #FFFFFF;
-  --popover-foreground: #14273D;
+  --popover-foreground: #0F172A;
 
-  --primary: #C69B43;
-  --primary-foreground: #2A1E00;
+  --primary: #14273D;
+  --primary-foreground: #FFFFFF;
 
-  --secondary: #F1F4F8;
-  --secondary-foreground: #14273D;
+  --secondary: #F1F5F9;
+  --secondary-foreground: #0F172A;
 
-  --muted: #F1F4F8;
+  --muted: #F1F5F9;
   --muted-foreground: #475569;
 
   --accent: #C69B43;
-  --accent-strong: #765510;
-  --accent-foreground: #2A1E00;
+  --accent-strong: #8A6414;
+  --accent-foreground: #0F172A;
 
   --destructive: #DC2626;
   --destructive-foreground: #FFFFFF;
 
-  --border: #E8ECF3;
-  --input: #E8ECF3;
+  --border: #E2E8F0;
+  --input: #CBD5E1;
   --ring: #C69B43;
 
   --brand: #C69B43;
-  --brand-foreground: #765510;
+  --brand-foreground: #0F172A;
 
-  /* Caption / secondary text (WCAG AA). Captions #64748B, secondary #475569. */
+  /* Caption / secondary text (WCAG AA). */
   --caption-foreground: #64748B;
 
-  /* Semantic status colours — used only for status, never decorative. */
-  --success-bg: #F0FDF4;
-  --success-border: #86EFAC;
-  --success-text: #15803D;
-  --success-dot: #15803D;
+  /* Semantic status colours — distinct green / blue / amber / red. */
+  --success-bg: #ECFDF5;
+  --success-border: #A7F3D0;
+  --success-text: #047857;
+  --success-dot: #10B981;
+
+  --info-bg: #EFF6FF;
+  --info-border: #BFDBFE;
+  --info-text: #1D4ED8;
+  --info-dot: #2563EB;
 
   --warning-bg: #FFFBEB;
   --warning-border: #FDE68A;
-  --warning-text: #92400E;
-  --warning-dot: #92400E;
+  --warning-text: #B45309;
+  --warning-dot: #D97706;
 
   --destructive-bg: #FEF2F2;
   --destructive-border: #FECACA;
   --destructive-text: #B91C1C;
-  --destructive-dot: #B91C1C;
+  --destructive-dot: #DC2626;
 
-  /* Light sidebar — dark navy block; active item is a softer lighter block. */
-  --sidebar: #111827;
+  /* Midnight navy sidebar */
+  --sidebar: #0F1D32;
   --sidebar-foreground: #F8FAFC;
-  --sidebar-border: #1F2937;
-  --sidebar-accent: #4F46E5;
+  --sidebar-border: #1E2F4A;
+  --sidebar-accent: #1E3250;
   --sidebar-accent-foreground: #FFFFFF;
-  --sidebar-light-bg: #111827;
-  --sidebar-light-text: #F8FAFC;
-  --sidebar-light-icon: #9CA3AF;
-  --sidebar-light-active-bg: #1F2937;
-  --sidebar-light-active-text: #FFFFFF;
-  --sidebar-light-active-icon: #FFFFFF;
+  --sidebar-light-bg: #0F1D32;
+  --sidebar-light-text: #E2E8F0;
+  --sidebar-light-icon: #94A3B8;
+  --sidebar-light-active-bg: #1B2D48;
+  --sidebar-light-active-text: #E6CA7D;
+  --sidebar-light-active-icon: #E6CA7D;
   --sidebar-light-hover-text: #FFFFFF;
-  --sidebar-light-section: #9CA3AF;
-  --sidebar-light-divider: #1F2937;
+  --sidebar-light-section: #94A3B8;
+  --sidebar-light-divider: #1E2F4A;
   --sidebar-light-profile-name: #F8FAFC;
-  --sidebar-light-profile-desc: #9CA3AF;
+  --sidebar-light-profile-desc: #94A3B8;
 }
 
-/* ─── Dark Theme · Midnight Navy, White & Gold ─── */
+/* ─── Dark Theme · Midnight Navy, Slate Surfaces, Champagne Gold & True Semantic Status ─── */
 .dark {
-  --background: #0B1423;
-  --foreground: #F6F8FC;
+  --background: #09111E;
+  --foreground: #F1F5F9;
 
-  --card: #121F32;
-  --card-foreground: #F6F8FC;
+  --card: #111C2E;
+  --card-foreground: #F1F5F9;
 
-  --popover: #121F32;
-  --popover-foreground: #F6F8FC;
+  --popover: #111C2E;
+  --popover-foreground: #F1F5F9;
 
   --primary: #D7B35D;
-  --primary-foreground: #101A2A;
+  --primary-foreground: #09111E;
 
-  --secondary: #1B2A40;
-  --secondary-foreground: #F6F8FC;
+  --secondary: #1A2942;
+  --secondary-foreground: #F1F5F9;
 
-  --muted: #1B2A40;
-  --muted-foreground: #B6C2D1;
+  --muted: #18263D;
+  --muted-foreground: #94A3B8;
 
   --accent: #D7B35D;
   --accent-strong: #E6CA7D;
-  --accent-foreground: #101A2A;
+  --accent-foreground: #09111E;
 
-  --destructive: #D7B35D;
-  --destructive-foreground: #101A2A;
+  --destructive: #EF4444;
+  --destructive-foreground: #FFFFFF;
 
-  --border: #2B3B52;
-  --input: #2B3B52;
+  --border: #243550;
+  --input: #2B3F5E;
   --ring: #D7B35D;
 
   --brand: #D7B35D;
-  --brand-foreground: #101A2A;
+  --brand-foreground: #09111E;
 
-  --sidebar: #14243A;
-  --sidebar-foreground: #F6F8FC;
-  --sidebar-border: #24364E;
-  --sidebar-accent: #D7B35D;
-  --sidebar-accent-foreground: #101A2A;
-  --sidebar-light-bg: #14243A;
-  --sidebar-light-text: #F6F8FC;
-  --sidebar-light-icon: #B6C2D1;
-  --sidebar-light-active-bg: #1B2A40;
-  --sidebar-light-active-text: #D7B35D;
-  --sidebar-light-active-icon: #D7B35D;
-  --sidebar-light-hover-text: #F6F8FC;
-  --sidebar-light-section: #A9B6C7;
-  --sidebar-light-divider: #2B3B52;
-  --sidebar-light-profile-name: #F6F8FC;
-  --sidebar-light-profile-desc: #B6C2D1;
+  --success-bg: color-mix(in srgb, #10B981 14%, var(--card));
+  --success-border: color-mix(in srgb, #10B981 32%, var(--card));
+  --success-text: #6EE7B7;
+  --success-dot: #34D399;
+
+  --info-bg: color-mix(in srgb, #3B82F6 14%, var(--card));
+  --info-border: color-mix(in srgb, #3B82F6 32%, var(--card));
+  --info-text: #93C5FD;
+  --info-dot: #60A5FA;
+
+  --warning-bg: color-mix(in srgb, #F59E0B 14%, var(--card));
+  --warning-border: color-mix(in srgb, #F59E0B 32%, var(--card));
+  --warning-text: #FCD34D;
+  --warning-dot: #FBBF24;
+
+  --destructive-bg: color-mix(in srgb, #EF4444 14%, var(--card));
+  --destructive-border: color-mix(in srgb, #EF4444 32%, var(--card));
+  --destructive-text: #FCA5A5;
+  --destructive-dot: #F87171;
+
+  --sidebar: #0D1727;
+  --sidebar-foreground: #F1F5F9;
+  --sidebar-border: #1E2F4A;
+  --sidebar-accent: #1B2D48;
+  --sidebar-accent-foreground: #F8FAFC;
+  --sidebar-light-bg: #0D1727;
+  --sidebar-light-text: #E2E8F0;
+  --sidebar-light-icon: #94A3B8;
+  --sidebar-light-active-bg: #1B2D48;
+  --sidebar-light-active-text: #E6CA7D;
+  --sidebar-light-active-icon: #E6CA7D;
+  --sidebar-light-hover-text: #F8FAFC;
+  --sidebar-light-section: #94A3B8;
+  --sidebar-light-divider: #1E2F4A;
+  --sidebar-light-profile-name: #F8FAFC;
+  --sidebar-light-profile-desc: #94A3B8;
 }
 
 /* ─── Base ────────────────────────────────────────────────── */
@@ -489,8 +357,8 @@ table, .tabular-nums, [data-tabular] {
   to { transform: rotate(360deg); }
 }
 @keyframes pulse-gold {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(198, 155, 67, 0.4); }
+  50% { opacity: 0.6; box-shadow: 0 0 0 8px rgba(198, 155, 67, 0); }
 }
 @keyframes pulse-slow {
   0%, 100% { opacity: 1; }
@@ -538,10 +406,6 @@ table, .tabular-nums, [data-tabular] {
 @keyframes checkmark-draw {
   0% { stroke-dashoffset: 24; }
   100% { stroke-dashoffset: 0; }
-}
-@keyframes pulse-gold {
-  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(198, 155, 67, 0.4); }
-  50% { opacity: 0.6; box-shadow: 0 0 0 8px rgba(198, 155, 67, 0); }
 }
 @keyframes login-shake {
   0%, 100% { transform: translateX(0); }
@@ -601,13 +465,8 @@ table, .tabular-nums, [data-tabular] {
     animation: none !important;
   }
 }
-.login-card-enter { animation: login-card-enter 700ms cubic-bezier(0.23, 1, 0.32, 1) both; }
-.login-field-enter { animation: login-field-enter 500ms cubic-bezier(0.23, 1, 0.32, 1) both; }
 .checkmark-draw {
   animation: checkmark-draw 400ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-.pulse-gold {
-  animation: pulse-gold 2.5s ease-in-out infinite;
 }
 .login-shake { animation: login-shake 420ms ease-in-out; }
 
@@ -690,23 +549,23 @@ table, .tabular-nums, [data-tabular] {
 }
 .report-render th { background: var(--muted); color: var(--foreground); font-weight: 600; }
 
-/* ─── Warm Luxury Utilities ─── */
+/* ─── Elevated Card Utilities ─── */
 .glass-card {
   background: var(--card);
   border: 1px solid var(--border);
-  box-shadow: 0 1px 3px 0 rgba(18, 42, 31, 0.04), 0 1px 2px -1px rgba(18, 42, 31, 0.04);
+  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.05), 0 1px 2px -1px rgba(15, 23, 42, 0.04);
 }
 .dark .glass-card {
   background: var(--card);
   border: 1px solid var(--border);
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.25);
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.28);
 }
 
 .glass-card-hover {
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .glass-card-hover:hover {
-  box-shadow: 0 10px 25px -4px rgba(18, 42, 31, 0.08), 0 0 0 1px var(--border);
+  box-shadow: 0 10px 25px -4px rgba(15, 23, 42, 0.09), 0 0 0 1px var(--border);
   transform: translateY(-1.5px);
 }
 

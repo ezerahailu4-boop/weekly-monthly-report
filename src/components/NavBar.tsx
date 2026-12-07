@@ -62,19 +62,19 @@ export default function NavBar({ user }: { user: NavUser | null }) {
           <div className="flex items-center gap-1.5 sm:gap-2">
             <Link
               href="/dashboard"
-              className="hidden sm:inline-flex items-center rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+              className="hidden sm:inline-flex items-center rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               {isSuperAdmin ? "Direction Overview" : "Dashboard"}
             </Link>
             <Link
               href="/directives"
-              className="hidden sm:inline-flex items-center rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+              className="hidden sm:inline-flex items-center rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               Directives
             </Link>
             <Link
               href="/plans"
-              className="hidden sm:inline-flex items-center rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+              className="hidden sm:inline-flex items-center rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               Action Plans
             </Link>
@@ -84,7 +84,7 @@ export default function NavBar({ user }: { user: NavUser | null }) {
               <button
                 type="button"
                 onClick={() => { setNewReportOpen((p) => !p); setProfileOpen(false); }}
-                className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-sm font-medium text-foreground shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground"
+                className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-sm font-medium text-foreground shadow-sm transition-colors hover:bg-muted"
               >
                 <IconPlus size={14} />
                 <span className="hidden sm:inline">New Report</span>
@@ -94,17 +94,17 @@ export default function NavBar({ user }: { user: NavUser | null }) {
                   <Link
                     href="/reports/new/weekly"
                     onClick={() => setNewReportOpen(false)}
-                    className="group flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                    className="group flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground transition-colors hover:bg-muted"
                   >
-                    <IconFileText size={14} className="text-muted-foreground group-hover:text-accent-foreground" />
+                    <IconFileText size={14} className="text-muted-foreground group-hover:text-foreground" />
                     Weekly Report
                   </Link>
                   <Link
                     href="/reports/new/monthly"
                     onClick={() => setNewReportOpen(false)}
-                    className="group flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                    className="group flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground transition-colors hover:bg-muted"
                   >
-                    <IconFileText size={14} className="text-muted-foreground group-hover:text-accent-foreground" />
+                    <IconFileText size={14} className="text-muted-foreground group-hover:text-foreground" />
                     Monthly Report
                   </Link>
                 </div>
@@ -163,9 +163,9 @@ export default function NavBar({ user }: { user: NavUser | null }) {
                   <Link
                     href="/profile"
                     onClick={() => setProfileOpen(false)}
-                    className="group flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                    className="group flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground transition-colors hover:bg-muted"
                   >
-                    <IconUser size={14} className="text-muted-foreground group-hover:text-accent-foreground" />
+                    <IconUser size={14} className="text-muted-foreground group-hover:text-foreground" />
                     Profile & Settings
                   </Link>
                   <div className="my-1 border-t border-border" />
