@@ -67,6 +67,9 @@ function mapWarningRow(r: Record<string, unknown>): DisciplinaryWarningRow {
     trigger_source: (r.trigger_source as WarningTriggerSource) || "manual",
     status: (r.status as DisciplinaryWarningRow["status"]) || "active",
     acknowledged_at: toIsoOrNull(r.acknowledged_at),
+    grace_expires_at: toIsoOrNull(r.grace_expires_at),
+    grace_consumed_at: toIsoOrNull(r.grace_consumed_at),
+    grace_report_id: r.grace_report_id ? String(r.grace_report_id) : null,
     telegram_sent_at: toIsoOrNull(r.telegram_sent_at),
     telegram_error: r.telegram_error ? String(r.telegram_error) : null,
     created_at: toIso(r.created_at),
@@ -94,6 +97,7 @@ export async function getWarningsList(
                  w.period_label, w.strike_number, w.warning_level,
                  w.letter_ref, w.letter_subject, w.letter_body,
                  w.trigger_source, w.status, w.acknowledged_at,
+                 w.grace_expires_at, w.grace_consumed_at, w.grace_report_id,
                  w.telegram_sent_at, w.telegram_error, w.created_at,
                  u.full_name AS employee_name, u.email AS employee_email,
                  u.department AS employee_department,
@@ -114,6 +118,7 @@ export async function getWarningsList(
                  w.period_label, w.strike_number, w.warning_level,
                  w.letter_ref, w.letter_subject, w.letter_body,
                  w.trigger_source, w.status, w.acknowledged_at,
+                 w.grace_expires_at, w.grace_consumed_at, w.grace_report_id,
                  w.telegram_sent_at, w.telegram_error, w.created_at,
                  u.full_name AS employee_name, u.email AS employee_email,
                  u.department AS employee_department,
@@ -133,6 +138,7 @@ export async function getWarningsList(
                  w.period_label, w.strike_number, w.warning_level,
                  w.letter_ref, w.letter_subject, w.letter_body,
                  w.trigger_source, w.status, w.acknowledged_at,
+                 w.grace_expires_at, w.grace_consumed_at, w.grace_report_id,
                  w.telegram_sent_at, w.telegram_error, w.created_at,
                  u.full_name AS employee_name, u.email AS employee_email,
                  u.department AS employee_department,
@@ -162,6 +168,7 @@ export async function getWarningById(
            w.period_label, w.strike_number, w.warning_level,
            w.letter_ref, w.letter_subject, w.letter_body,
            w.trigger_source, w.status, w.acknowledged_at,
+           w.grace_expires_at, w.grace_consumed_at, w.grace_report_id,
            w.telegram_sent_at, w.telegram_error, w.created_at,
            u.full_name AS employee_name, u.email AS employee_email,
            u.department AS employee_department,
@@ -262,7 +269,6 @@ export async function deliverWarningTelegram(params: {
   const empName =
     warning.employee_name || warning.employee_email?.split("@")[0] || "Team Member";
   const warningPortalUrl = `${origin}/warnings/${warning.id}`;
-  const submitReportUrl = `${origin}/reports/new/${warning.report_type}`;
 
   let result: { ok: boolean; error?: string };
 
@@ -276,14 +282,15 @@ export async function deliverWarningTelegram(params: {
         warning.period_end
       )}).\n\n` +
       `Please treat this notice as an official <b>1st Verbal Warning</b>.\n` +
+      `Open the warning notice below and click <b>Acknowledge Receipt</b> to unlock a <b>48-hour late submission window</b> so you can submit the overdue report (it will be logged as submitted late).\n\n` +
       `<i>Important: A 2nd missed report will automatically generate and send a Formal Written Warning Letter to your personnel record.</i>`;
 
     result = await sendTelegramMessage({
       botToken: settings.telegram_bot_token,
       chatId: warning.employee_telegram_chat_id,
       text,
-      portalHttpsUrl: submitReportUrl,
-      buttonText: "Submit Report Now",
+      portalHttpsUrl: warningPortalUrl,
+      buttonText: "Acknowledge & Submit Late Report",
     });
   } else {
     const docxBuffer = await buildDocxBufferForWarning(warning);
@@ -298,7 +305,7 @@ export async function deliverWarningTelegram(params: {
       `Because this is your <b>Strike #${warning.strike_number}</b> missed submission (<b>${reportTitle}</b> · <b>${escapeTelegramHtml(
         warning.period_label
       )}</b>), the system has automatically prepared and issued the attached <b>Formal Written Warning Letter</b>.\n\n` +
-      `Please open the attached Word document and acknowledge receipt in the portal.`;
+      `Please open the portal and click <b>Acknowledge Receipt</b> to unlock a <b>48-hour late submission window</b> for the overdue report.`;
 
     result = await sendTelegramDocument({
       botToken: settings.telegram_bot_token,
@@ -307,7 +314,7 @@ export async function deliverWarningTelegram(params: {
       fileBuffer: docxBuffer,
       caption,
       portalHttpsUrl: warningPortalUrl,
-      buttonText: "View & Acknowledge Letter",
+      buttonText: "View, Acknowledge & Submit",
     });
   }
 

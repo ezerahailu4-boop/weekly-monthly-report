@@ -115,7 +115,8 @@ export default async function AdminPage({
       SELECT r.id, r.user_id, r.company_id, c.name AS company_name, r.report_type,
              to_char(r.period_start, 'YYYY-MM-DD') as period_start,
              to_char(r.period_end, 'YYYY-MM-DD') as period_end,
-             r.status, r.data, r.review_notes, r.reviewed_by, r.reviewed_at,
+             r.status, r.data, r.is_late, r.submitted_at, r.late_warning_id, r.late_period_label,
+             r.review_notes, r.reviewed_by, r.reviewed_at,
              r.created_at, r.updated_at,
              u.full_name as author_name, u.department as author_department, u.email as author_email,
              rev.full_name as reviewer_name
@@ -176,6 +177,14 @@ export default async function AdminPage({
     period_end: r.period_end,
     status: r.status,
     data: r.data,
+    is_late: Boolean(r.is_late),
+    submitted_at: r.submitted_at
+      ? typeof r.submitted_at === "string"
+        ? r.submitted_at
+        : r.submitted_at.toISOString()
+      : null,
+    late_warning_id: r.late_warning_id ?? null,
+    late_period_label: r.late_period_label ?? null,
     created_at:
       typeof r.created_at === "string" ? r.created_at : r.created_at.toISOString(),
     updated_at:

@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { deliverWarningTelegram, getWarningById } from "@/lib/warnings";
+import { recordActivity } from "@/lib/activity";
+import { computeGraceExpiry } from "@/lib/lateGrace";
 
 export async function GET(
   _request: Request,
@@ -67,12 +69,29 @@ export async function PATCH(
         );
       }
 
+      const ackIso = warning.acknowledged_at || new Date().toISOString();
+      const graceExpiresIso =
+        warning.grace_expires_at || computeGraceExpiry(ackIso);
+
       await sql`
         UPDATE disciplinary_warnings
         SET status = 'acknowledged',
-            acknowledged_at = COALESCE(acknowledged_at, now())
+            acknowledged_at = COALESCE(acknowledged_at, ${ackIso}::timestamptz),
+            grace_expires_at = COALESCE(grace_expires_at, ${graceExpiresIso}::timestamptz)
         WHERE id = ${id};
       `;
+
+      await recordActivity({
+        actorId: user.id,
+        action: `acknowledged warning (${warning.period_label}) — 48h late submission unlocked`,
+        entityType: "warning",
+        entityId: id,
+        details: {
+          reportType: warning.report_type,
+          periodLabel: warning.period_label,
+          graceExpiresAt: graceExpiresIso,
+        },
+      });
 
       const updated = await getWarningById(id);
       return NextResponse.json({ success: true, warning: updated });

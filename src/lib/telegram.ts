@@ -279,6 +279,9 @@ export async function notifyAdminsReportSubmitted(params: {
   periodEnd: string;
   portalOrigin?: string | null;
   companyId?: string | null;
+  isLate?: boolean;
+  latePeriodLabel?: string | null;
+  submittedAtLabel?: string | null;
 }): Promise<void> {
   let companyId = params.companyId ?? null;
   if (!companyId) {
@@ -309,13 +312,22 @@ export async function notifyAdminsReportSubmitted(params: {
     ? `${params.portalOrigin.replace(/\/$/, "")}/reports/${params.reportId}`
     : null;
 
-  const text =
-    `📥 <b>New Report Submitted — YETAF HOLDING</b>\n\n` +
-    `<b>Author:</b> ${escapeTelegramHtml(params.authorName)}\n` +
-    `<b>Department:</b> ${escapeTelegramHtml(params.authorDepartment)}\n` +
-    `<b>Type:</b> ${params.reportType === "weekly" ? "Weekly Performance" : "Monthly Progress"}\n` +
-    `<b>Period:</b> ${escapeTelegramHtml(params.periodStart)} → ${escapeTelegramHtml(params.periodEnd)}\n\n` +
-    `Open the portal to review and sign off.`;
+  const text = params.isLate
+    ? `⏰ <b>LATE Report Submitted (After Warning) — YETAF HOLDING</b>\n\n` +
+      `<b>Author:</b> ${escapeTelegramHtml(params.authorName)}\n` +
+      `<b>Department:</b> ${escapeTelegramHtml(params.authorDepartment)}\n` +
+      `<b>Type:</b> ${params.reportType === "weekly" ? "Weekly Performance" : "Monthly Progress"}\n` +
+      `<b>Missed Period:</b> ${escapeTelegramHtml(params.latePeriodLabel || `${params.periodStart} → ${params.periodEnd}`)}\n` +
+      (params.submittedAtLabel
+        ? `<b>Submitted At:</b> ${escapeTelegramHtml(params.submittedAtLabel)}\n\n`
+        : "\n") +
+      `<i>Note: Employee missed the deadline and submitted within the 48h post-warning grace window.</i>`
+    : `📥 <b>New Report Submitted — YETAF HOLDING</b>\n\n` +
+      `<b>Author:</b> ${escapeTelegramHtml(params.authorName)}\n` +
+      `<b>Department:</b> ${escapeTelegramHtml(params.authorDepartment)}\n` +
+      `<b>Type:</b> ${params.reportType === "weekly" ? "Weekly Performance" : "Monthly Progress"}\n` +
+      `<b>Period:</b> ${escapeTelegramHtml(params.periodStart)} → ${escapeTelegramHtml(params.periodEnd)}\n\n` +
+      `Open the portal to review and sign off.`;
 
   await Promise.all(
     admins.map((a: Record<string, string>) =>

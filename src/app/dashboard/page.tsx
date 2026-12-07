@@ -5,6 +5,7 @@ import { sql } from "@/lib/db";
 import { getPortalSettings } from "@/lib/portalSettings";
 import { getWarningsList } from "@/lib/warnings";
 import { evaluateReportingWindow, ETHIOPIA_TIMEZONE } from "@/lib/windowSchedule";
+import { getUserSubmissionAccess } from "@/lib/lateGrace";
 import { DashboardReportsTable } from "@/components/DashboardReportsTable";
 import { ExecutiveSummaryTrigger } from "@/components/ExecutiveSummaryModal";
 import { ReportingWindowBanner } from "@/components/ReportingWindowBanner";
@@ -87,6 +88,10 @@ export default async function DashboardPage({
     reviewed_at: string | Date | null;
     created_at: string | Date;
     updated_at: string | Date;
+    is_late?: boolean;
+    submitted_at?: string | Date | null;
+    late_warning_id?: string | null;
+    late_period_label?: string | null;
     author_name: string | null;
     author_department: string | null;
     author_email: string | null;
@@ -99,7 +104,8 @@ export default async function DashboardPage({
     SELECT r.id, r.company_id, c.name as company_name, r.user_id, r.report_type,
            to_char(r.period_start, 'YYYY-MM-DD') as period_start,
            to_char(r.period_end, 'YYYY-MM-DD') as period_end,
-           r.status, r.data, r.review_notes, r.reviewed_by, r.reviewed_at,
+           r.status, r.data, r.is_late, r.submitted_at, r.late_warning_id, r.late_period_label,
+           r.review_notes, r.reviewed_by, r.reviewed_at,
            r.created_at, r.updated_at,
            u.full_name as author_name, u.department as author_department, u.email as author_email,
            rev.full_name as reviewer_name
@@ -113,7 +119,8 @@ export default async function DashboardPage({
     SELECT r.id, r.company_id, c.name as company_name, r.user_id, r.report_type,
            to_char(r.period_start, 'YYYY-MM-DD') as period_start,
            to_char(r.period_end, 'YYYY-MM-DD') as period_end,
-           r.status, r.data, r.review_notes, r.reviewed_by, r.reviewed_at,
+           r.status, r.data, r.is_late, r.submitted_at, r.late_warning_id, r.late_period_label,
+           r.review_notes, r.reviewed_by, r.reviewed_at,
            r.created_at, r.updated_at,
            u.full_name as author_name, u.department as author_department, u.email as author_email,
            rev.full_name as reviewer_name
@@ -135,6 +142,14 @@ export default async function DashboardPage({
     period_end: r.period_end,
     status: r.status,
     data: r.data,
+    is_late: Boolean(r.is_late),
+    submitted_at: r.submitted_at
+      ? typeof r.submitted_at === "string"
+        ? r.submitted_at
+        : r.submitted_at.toISOString()
+      : null,
+    late_warning_id: r.late_warning_id ?? null,
+    late_period_label: r.late_period_label ?? null,
     created_at: typeof r.created_at === "string" ? r.created_at : r.created_at.toISOString(),
     updated_at: typeof r.updated_at === "string" ? r.updated_at : r.updated_at.toISOString(),
     author_name: r.author_name,
@@ -273,7 +288,18 @@ export default async function DashboardPage({
   };
 
   const windowStatus = evaluateReportingWindow(settings);
-  const windowLocked = !windowStatus.isOpen && !isPrivileged;
+  const graceAccess = isPrivileged
+    ? null
+    : await getUserSubmissionAccess(user.id, windowStatus);
+  const windowLocked = !windowStatus.isOpen && !graceAccess?.canSubmit && !isPrivileged;
+  const canCreateWeekly =
+    isPrivileged ||
+    windowStatus.isOpen ||
+    Boolean(graceAccess?.activeGraceWarnings.some((w) => w.report_type === "weekly"));
+  const canCreateMonthly =
+    isPrivileged ||
+    windowStatus.isOpen ||
+    Boolean(graceAccess?.activeGraceWarnings.some((w) => w.report_type === "monthly"));
 
   const staffList: TrackedStaffMember[] = staffRows.map((s) => ({
     id: s.id,
@@ -424,26 +450,38 @@ export default async function DashboardPage({
             )}
 
             {windowLocked ? (
-              <span
-                title={`Reporting closed. ${windowStatus.countdownLabel}`}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs font-semibold text-amber-800 dark:text-accent cursor-not-allowed"
-              >
-                <IconLock size={14} />
-                Submissions Locked
-              </span>
+              graceAccess?.pendingUnacknowledgedWarning ? (
+                <Link href={`/warnings/${graceAccess.pendingUnacknowledgedWarning.id}`}>
+                  <Button variant="destructive" size="sm" leftIcon={<IconAlertCircle size={14} />}>
+                    Acknowledge Warning (Unlock 48h)
+                  </Button>
+                </Link>
+              ) : (
+                <span
+                  title={`Reporting closed. ${windowStatus.countdownLabel}`}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs font-semibold text-amber-800 dark:text-accent cursor-not-allowed"
+                >
+                  <IconLock size={14} />
+                  Submissions Locked
+                </span>
+              )
             ) : (
               <>
-                <Link href="/reports/new/weekly">
-                  <Button variant="outline" size="sm" leftIcon={<IconPlus size={14} />}>
-                    New Weekly
-                  </Button>
-                </Link>
+                {canCreateWeekly && (
+                  <Link href="/reports/new/weekly">
+                    <Button variant="outline" size="sm" leftIcon={<IconPlus size={14} />}>
+                      {!windowStatus.isOpen && !isPrivileged ? "Late Weekly (48h)" : "New Weekly"}
+                    </Button>
+                  </Link>
+                )}
 
-                <Link href="/reports/new/monthly">
-                  <Button variant="primary" size="sm" leftIcon={<IconPlus size={14} />}>
-                    New Monthly
-                  </Button>
-                </Link>
+                {canCreateMonthly && (
+                  <Link href="/reports/new/monthly">
+                    <Button variant="primary" size="sm" leftIcon={<IconPlus size={14} />}>
+                      {!windowStatus.isOpen && !isPrivileged ? "Late Monthly (48h)" : "New Monthly"}
+                    </Button>
+                  </Link>
+                )}
               </>
             )}
 
@@ -695,7 +733,11 @@ export default async function DashboardPage({
 
         {/* ── Reporting Window ── */}
         <div className="fade-in-up" style={{ animationDelay: "400ms" }}>
-          <ReportingWindowBanner status={windowStatus} isPrivileged={isPrivileged} />
+          <ReportingWindowBanner
+            status={windowStatus}
+            isPrivileged={isPrivileged}
+            graceAccess={graceAccess}
+          />
         </div>
 
         {/* ── Chart Row ── */}

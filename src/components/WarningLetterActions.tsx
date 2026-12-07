@@ -1,32 +1,41 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   IconCheckCircle,
+  IconClock,
   IconDownload,
   IconFileText,
   IconRefresh,
   IconSend,
   IconX,
 } from "./Icons";
+import type { ReportType } from "@/types/report";
 import type { WarningLevel, WarningStatus } from "@/types/warning";
 
 export function WarningLetterActions({
   warningId,
   warningLevel,
+  reportType,
   status,
+  initialGraceActive,
   isOwner,
   isPrivileged,
 }: {
   warningId: string;
   warningLevel: WarningLevel;
+  reportType: ReportType;
   status: WarningStatus;
+  initialGraceActive: boolean;
   isOwner: boolean;
   isPrivileged: boolean;
 }) {
   const router = useRouter();
   const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [localStatus, setLocalStatus] = useState<WarningStatus>(status);
+  const [graceActive, setGraceActive] = useState<boolean>(initialGraceActive);
   const [feedback, setFeedback] = useState<{
     type: "ok" | "err";
     text: string;
@@ -48,9 +57,18 @@ export function WarningLetterActions({
           text: data.error || "Action failed.",
         });
       } else {
+        if (data.warning) {
+          setLocalStatus(data.warning.status);
+          const nextGrace =
+            data.warning.status === "acknowledged" &&
+            !data.warning.grace_consumed_at &&
+            Boolean(data.warning.grace_expires_at) &&
+            new Date(data.warning.grace_expires_at).getTime() > Date.now();
+          setGraceActive(nextGrace);
+        }
         const msg =
           action === "acknowledge"
-            ? "Receipt acknowledged."
+            ? "Receipt acknowledged! A 48-hour late submission window is now open for you to submit your overdue report."
             : action === "resend_telegram"
             ? warningLevel === "written_letter"
               ? "Official warning letter (.docx) sent to employee via Telegram!"
@@ -93,7 +111,7 @@ export function WarningLetterActions({
           Print / Save PDF
         </button>
 
-        {isOwner && status === "active" && (
+        {isOwner && localStatus === "active" && (
           <button
             type="button"
             disabled={busyAction !== null}
@@ -101,11 +119,23 @@ export function WarningLetterActions({
             className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 transition-colors"
           >
             <IconCheckCircle size={14} />
-            {busyAction === "acknowledge" ? "Saving..." : "Acknowledge Receipt"}
+            {busyAction === "acknowledge"
+              ? "Unlocking..."
+              : "Acknowledge & Unlock 48h Submission"}
           </button>
         )}
 
-        {isPrivileged && status !== "revoked" && (
+        {isOwner && graceActive && (
+          <Link
+            href={`/reports/new/${reportType}`}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-xs font-semibold text-brand-foreground hover:opacity-90 transition-all shadow-xs"
+          >
+            <IconClock size={14} />
+            Submit Late {reportType === "monthly" ? "Monthly" : "Weekly"} Report &rarr;
+          </Link>
+        )}
+
+        {isPrivileged && localStatus !== "revoked" && (
           <button
             type="button"
             disabled={busyAction !== null}
@@ -133,7 +163,7 @@ export function WarningLetterActions({
           </button>
         )}
 
-        {isPrivileged && status === "revoked" && (
+        {isPrivileged && localStatus === "revoked" && (
           <button
             type="button"
             disabled={busyAction !== null}

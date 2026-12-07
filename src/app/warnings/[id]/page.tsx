@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { formatEthDateLabel, getWarningById } from "@/lib/warnings";
+import { isGraceWindowActive } from "@/lib/lateGrace";
 import { AppShell } from "@/components/AppShell";
 import { WarningLetterActions } from "@/components/WarningLetterActions";
 import {
@@ -55,6 +56,7 @@ export default async function WarningLetterPage({
     .split(/\n{2,}/)
     .map((p) => p.trim())
     .filter(Boolean);
+  const graceActive = isGraceWindowActive(warning);
 
   return (
     <AppShell
@@ -76,11 +78,45 @@ export default async function WarningLetterPage({
           <WarningLetterActions
             warningId={warning.id}
             warningLevel={warning.warning_level}
+            reportType={warning.report_type}
             status={warning.status}
+            initialGraceActive={graceActive}
             isOwner={isOwner}
             isPrivileged={isPrivileged}
           />
         </div>
+
+        {/* 48h Late-Submission Grace Status Notice */}
+        {warning.status === "acknowledged" && warning.grace_expires_at && (
+          <div className="print:hidden rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-900 dark:text-amber-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              {warning.grace_consumed_at ? (
+                <span>
+                  <strong className="font-semibold">Late Report Filed:</strong> Overdue submission completed on{" "}
+                  <strong className="font-mono">{formatEthDateLabel(warning.grace_consumed_at)}</strong>.
+                </span>
+              ) : graceActive ? (
+                <span>
+                  <strong className="font-semibold">48-Hour Late Submission Grace Active:</strong> Open until{" "}
+                  <strong className="font-mono">{formatEthDateLabel(warning.grace_expires_at)}</strong>. Submitted report will be flagged as late to management.
+                </span>
+              ) : (
+                <span>
+                  <strong className="font-semibold">48-Hour Grace Window Expired:</strong> Grace period ended on{" "}
+                  <strong className="font-mono">{formatEthDateLabel(warning.grace_expires_at)}</strong>.
+                </span>
+              )}
+            </div>
+            {warning.grace_report_id && (
+              <Link
+                href={`/reports/${warning.grace_report_id}`}
+                className="font-semibold underline hover:opacity-80"
+              >
+                View Late Report &rarr;
+              </Link>
+            )}
+          </div>
+        )}
 
         {/* Official Document Sheet */}
         <article className="rounded-2xl border border-border bg-card p-6 sm:p-10 shadow-sm print:border-none print:shadow-none print:p-0 space-y-8">

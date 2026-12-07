@@ -471,10 +471,22 @@ export function DashboardReportsTable({
                           >
                             {r.report_type} Performance Report
                           </Link>
-                          <div className="flex items-center gap-2 mt-0.5">
+                          <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                             <span className="font-mono text-[10px] text-muted-foreground">
                               YH-{r.id.slice(0, 8).toUpperCase()}
                             </span>
+                            {r.is_late && (
+                              <span
+                                title={
+                                  r.submitted_at
+                                    ? `Missed deadline (${r.late_period_label || "overdue"}) · Submitted ${formatDate(r.submitted_at)}`
+                                    : "Missed deadline · Submitted late"
+                                }
+                                className="inline-flex items-center gap-1 rounded border border-rose-500/30 bg-rose-500/10 px-1.5 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-300"
+                              >
+                                Late · Missed Deadline
+                              </span>
+                            )}
                             {hasNotes && (
                               <span className="inline-flex items-center gap-1 rounded border border-brand-100 px-1.5 py-0.5 text-[10px] font-medium text-brand-700 bg-brand-50">
                                 <IconMessageSquare size={10} />
@@ -534,7 +546,12 @@ export function DashboardReportsTable({
 
                     {/* Last Updated */}
                     <TableCell className="text-muted-foreground text-xs" suppressHydrationWarning>
-                      {formatDate(r.updated_at || r.created_at)}
+                      <div>{formatDate(r.submitted_at || r.updated_at || r.created_at)}</div>
+                      {r.is_late && (
+                        <div className="text-[10px] font-semibold text-rose-600 dark:text-rose-400">
+                          Missed deadline{r.late_period_label ? ` (${r.late_period_label})` : ""}
+                        </div>
+                      )}
                     </TableCell>
 
                     {/* Actions */}

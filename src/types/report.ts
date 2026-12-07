@@ -108,6 +108,10 @@ export interface ReportRow {
   data: WeeklyReportData | MonthlyReportData;
   created_at: string;
   updated_at: string;
+  is_late?: boolean;
+  submitted_at?: string | null;
+  late_warning_id?: string | null;
+  late_period_label?: string | null;
   author_name?: string | null;
   author_department?: string | null;
   author_email?: string | null;

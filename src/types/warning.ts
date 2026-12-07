@@ -20,6 +20,9 @@ export interface DisciplinaryWarningRow {
   trigger_source: WarningTriggerSource;
   status: WarningStatus;
   acknowledged_at: string | null;
+  grace_expires_at?: string | null;
+  grace_consumed_at?: string | null;
+  grace_report_id?: string | null;
   telegram_sent_at: string | null;
   telegram_error: string | null;
   created_at: string;

@@ -3,6 +3,8 @@ import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { getCompanySettings, getPortalSettings, getReportingWindowStatus } from "@/lib/portalSettings";
+import { getUserSubmissionAccess } from "@/lib/lateGrace";
+import { formatEthDateLabel } from "@/lib/warnings";
 import { renderReportHtml } from "@/lib/reportHtml";
 import { StatusBadge } from "@/components/StatusBadge";
 import { ReportActionButtons } from "@/components/ReportActionButtons";
@@ -10,12 +12,13 @@ import {
   IconAlertCircle,
   IconBuilding,
   IconCalendar,
+  IconClock,
   IconMessageSquare,
   IconSend,
   IconUser,
 } from "@/components/Icons";
 import { formatDate } from "@/lib/dateUtils";
-import type { ReportRow } from "@/types/report";
+import type { ReportRow, ReportType } from "@/types/report";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +35,8 @@ export default async function ReportDetailPage({
     SELECT r.id, r.user_id, r.company_id, c.name as company_name, r.report_type,
            to_char(r.period_start, 'YYYY-MM-DD') as period_start,
            to_char(r.period_end, 'YYYY-MM-DD') as period_end,
-           r.status, r.data, r.review_notes, r.reviewed_by, r.reviewed_at,
+           r.status, r.data, r.is_late, r.submitted_at, r.late_warning_id, r.late_period_label,
+           r.review_notes, r.reviewed_by, r.reviewed_at,
            r.created_at, r.updated_at,
            u.full_name, u.department, u.role,
            rev.full_name as reviewer_name
@@ -76,13 +80,20 @@ export default async function ReportDetailPage({
     getReportingWindowStatus(),
     row.company_id ? getCompanySettings(row.company_id) : getPortalSettings(),
   ]);
+  const graceAccess = isPrivileged
+    ? null
+    : await getUserSubmissionAccess(
+        user.id,
+        windowStatus,
+        String(row.report_type) as ReportType
+      );
   const activityRows = await sql`
     SELECT a.action, a.details, a.created_at, u.full_name AS actor_name
     FROM activity_log a LEFT JOIN users u ON a.actor_id = u.id
     WHERE a.entity_type = 'report' AND a.entity_id = ${id}
     ORDER BY a.created_at DESC LIMIT 12;
   `;
-  const windowLocked = !windowStatus.isOpen && !isPrivileged;
+  const windowLocked = !windowStatus.isOpen && !graceAccess?.canSubmit && !isPrivileged;
 
   const report: ReportRow = {
     id: row.id,
@@ -94,6 +105,14 @@ export default async function ReportDetailPage({
     period_end: row.period_end,
     status: row.status,
     data: row.data,
+    is_late: Boolean(row.is_late),
+    submitted_at: row.submitted_at
+      ? typeof row.submitted_at === "string"
+        ? row.submitted_at
+        : row.submitted_at.toISOString()
+      : null,
+    late_warning_id: row.late_warning_id ?? null,
+    late_period_label: row.late_period_label ?? null,
     created_at: typeof row.created_at === "string" ? row.created_at : row.created_at.toISOString(),
     updated_at: typeof row.updated_at === "string" ? row.updated_at : row.updated_at.toISOString(),
     author_name: row.full_name,
@@ -151,6 +170,38 @@ export default async function ReportDetailPage({
               <strong>&quot;Submit to Management&quot;</strong> in the toolbar above to submit it to the Admin and Direction review queues.
             </p>
           </div>
+        </div>
+      )}
+
+      {/* Late Submission Audit Banner */}
+      {report.is_late && (
+        <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 p-4 text-xs text-rose-800 dark:text-rose-200 flex flex-wrap items-start justify-between gap-3 no-print">
+          <div className="flex items-start gap-3">
+            <IconClock size={18} className="text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-bold">Late Submission — Missed Reporting Deadline</p>
+              <p className="mt-0.5">
+                {report.late_period_label ? (
+                  <>
+                    Overdue period: <strong>{report.late_period_label}</strong> ·{" "}
+                  </>
+                ) : null}
+                Submitted on{" "}
+                <strong className="font-mono">
+                  {formatEthDateLabel(report.submitted_at || report.created_at)}
+                </strong>{" "}
+                during the 48-hour post-warning grace window.
+              </p>
+            </div>
+          </div>
+          {report.late_warning_id && (
+            <Link
+              href={`/warnings/${report.late_warning_id}`}
+              className="rounded-lg border border-rose-500/30 bg-card px-3 py-1.5 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-500/10 shrink-0"
+            >
+              View Related Warning &rarr;
+            </Link>
+          )}
         </div>
       )}
 
