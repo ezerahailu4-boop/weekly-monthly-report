@@ -4,6 +4,7 @@ import { sql } from "@/lib/db";
 import { AppShell } from "@/components/AppShell";
 import { TaskWorkspace, type AssignableUser } from "@/components/TaskWorkspace";
 import { ETHIOPIA_TIMEZONE } from "@/lib/windowSchedule";
+import { mapTaskRow } from "@/lib/taskQueries";
 import type { TaskRow } from "@/types/task";
 
 export const dynamic = "force-dynamic";
@@ -20,13 +21,15 @@ export default async function TasksPage() {
     isSuperAdmin
       ? sql`
           SELECT t.id, t.title, t.description, t.assigned_to, t.assigned_by, t.directive_id,
-                 t.status, t.priority, to_char(t.due_date, 'YYYY-MM-DD') as due_date,
+                 t.status, t.priority, t.progress, t.blocked_reason,
+                 to_char(t.due_date, 'YYYY-MM-DD') as due_date,
                  t.completion_note, t.completed_at, t.telegram_notified_at, t.telegram_error,
                  t.created_at, t.updated_at,
                  u.full_name as assignee_name, u.email as assignee_email,
                  u.department as assignee_department, u.telegram_chat_id as assignee_telegram_chat_id,
                  ab.full_name as assigned_by_name,
-                 d.reference_code as directive_ref, d.title as directive_title
+                 d.reference_code as directive_ref, d.title as directive_title,
+                 (SELECT COUNT(*)::int FROM task_comments tc WHERE tc.task_id = t.id) as comment_count
           FROM tasks t
           JOIN users u ON t.assigned_to = u.id
           LEFT JOIN users ab ON t.assigned_by = ab.id
@@ -39,13 +42,15 @@ export default async function TasksPage() {
       : isAdmin
         ? sql`
           SELECT t.id, t.title, t.description, t.assigned_to, t.assigned_by, t.directive_id,
-                 t.status, t.priority, to_char(t.due_date, 'YYYY-MM-DD') as due_date,
+                 t.status, t.priority, t.progress, t.blocked_reason,
+                 to_char(t.due_date, 'YYYY-MM-DD') as due_date,
                  t.completion_note, t.completed_at, t.telegram_notified_at, t.telegram_error,
                  t.created_at, t.updated_at,
                  u.full_name as assignee_name, u.email as assignee_email,
                  u.department as assignee_department, u.telegram_chat_id as assignee_telegram_chat_id,
                  ab.full_name as assigned_by_name,
-                 d.reference_code as directive_ref, d.title as directive_title
+                 d.reference_code as directive_ref, d.title as directive_title,
+                 (SELECT COUNT(*)::int FROM task_comments tc WHERE tc.task_id = t.id) as comment_count
           FROM tasks t
           JOIN users u ON t.assigned_to = u.id
           LEFT JOIN users ab ON t.assigned_by = ab.id
@@ -58,13 +63,15 @@ export default async function TasksPage() {
         `
         : sql`
           SELECT t.id, t.title, t.description, t.assigned_to, t.assigned_by, t.directive_id,
-                 t.status, t.priority, to_char(t.due_date, 'YYYY-MM-DD') as due_date,
+                 t.status, t.priority, t.progress, t.blocked_reason,
+                 to_char(t.due_date, 'YYYY-MM-DD') as due_date,
                  t.completion_note, t.completed_at, t.telegram_notified_at, t.telegram_error,
                  t.created_at, t.updated_at,
                  u.full_name as assignee_name, u.email as assignee_email,
                  u.department as assignee_department, u.telegram_chat_id as assignee_telegram_chat_id,
                  ab.full_name as assigned_by_name,
-                 d.reference_code as directive_ref, d.title as directive_title
+                 d.reference_code as directive_ref, d.title as directive_title,
+                 (SELECT COUNT(*)::int FROM task_comments tc WHERE tc.task_id = t.id) as comment_count
           FROM tasks t
           JOIN users u ON t.assigned_to = u.id
           LEFT JOIN users ab ON t.assigned_by = ab.id
@@ -91,40 +98,7 @@ export default async function TasksPage() {
         : Promise.resolve([]),
   ]);
 
-  const tasks: TaskRow[] = taskRows.map((t) => ({
-    id: t.id,
-    title: t.title,
-    description: t.description || "",
-    assigned_to: t.assigned_to,
-    assigned_by: t.assigned_by,
-    directive_id: t.directive_id ?? null,
-    directive_ref: t.directive_ref ?? null,
-    directive_title: t.directive_title ?? null,
-    status: t.status,
-    priority: t.priority,
-    due_date: t.due_date,
-    completion_note: t.completion_note,
-    completed_at: t.completed_at
-      ? typeof t.completed_at === "string"
-        ? t.completed_at
-        : t.completed_at.toISOString()
-      : null,
-    telegram_notified_at: t.telegram_notified_at
-      ? typeof t.telegram_notified_at === "string"
-        ? t.telegram_notified_at
-        : t.telegram_notified_at.toISOString()
-      : null,
-    telegram_error: t.telegram_error,
-    created_at:
-      typeof t.created_at === "string" ? t.created_at : t.created_at.toISOString(),
-    updated_at:
-      typeof t.updated_at === "string" ? t.updated_at : t.updated_at.toISOString(),
-    assignee_name: t.assignee_name,
-    assignee_email: t.assignee_email,
-    assignee_department: t.assignee_department,
-    assignee_telegram_chat_id: t.assignee_telegram_chat_id,
-    assigned_by_name: t.assigned_by_name,
-  }));
+  const tasks: TaskRow[] = taskRows.map((t) => mapTaskRow(t as Record<string, unknown>));
 
   const users: AssignableUser[] = userRows.map((u) => ({
     id: u.id,

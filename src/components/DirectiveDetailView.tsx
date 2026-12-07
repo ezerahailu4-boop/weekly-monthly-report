@@ -33,6 +33,7 @@ import type {
 } from "@/types/directive";
 import type { TaskPriority, TaskRow, TaskStatus } from "@/types/task";
 import type { AssignableUser } from "./TaskWorkspace";
+import { TaskDetailDrawer } from "./TaskDetailDrawer";
 
 interface LinkedPlanSummary {
   id: string;
@@ -99,6 +100,10 @@ export function DirectiveDetailView({
   const [taskDue, setTaskDue] = useState(directive.due_date || "");
   const [addingTask, setAddingTask] = useState(false);
   const [busyTaskId, setBusyTaskId] = useState<string | null>(null);
+  const [drawerTaskId, setDrawerTaskId] = useState<string | null>(null);
+  const activeDrawerTask = drawerTaskId
+    ? tasks.find((t) => t.id === drawerTaskId) ?? null
+    : null;
 
   // Re-summarize state
   const [resummarizing, setResummarizing] = useState(false);
@@ -668,14 +673,44 @@ export function DirectiveDetailView({
                           <span className="rounded-full bg-card border border-border px-2 py-0.5 text-[10px] font-semibold uppercase text-muted-foreground">
                             {task.status.replace("_", " ")}
                           </span>
+                          <span className="rounded-full bg-card border border-border px-2 py-0.5 text-[10px] font-bold tabular-nums text-foreground">
+                            {task.progress ?? 0}%
+                          </span>
                         </div>
                         <p className="text-[11px] text-muted-foreground">
                           {task.assignee_name} ({task.assignee_department})
                           {task.due_date ? ` · Due ${task.due_date}` : ""}
                         </p>
+                        <div className="mt-1.5 h-1.5 max-w-xs overflow-hidden rounded-full bg-muted">
+                          <div
+                            className={`h-full rounded-full transition-all ${
+                              task.status === "completed"
+                                ? "bg-emerald-500"
+                                : task.status === "blocked"
+                                  ? "bg-rose-500"
+                                  : task.status === "in_progress"
+                                    ? "bg-blue-500"
+                                    : "bg-amber-500"
+                            }`}
+                            style={{ width: `${task.progress ?? 0}%` }}
+                          />
+                        </div>
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setDrawerTaskId(task.id)}
+                          className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2.5 py-1 text-[11px] font-semibold text-foreground hover:bg-muted cursor-pointer"
+                        >
+                          <IconMessageSquare size={11} />
+                          <span>Updates</span>
+                          {(task.comment_count ?? 0) > 0 && (
+                            <span className="font-bold tabular-nums text-primary">
+                              ({task.comment_count})
+                            </span>
+                          )}
+                        </button>
                         {canAct && task.status === "pending" && (
                           <button
                             type="button"
@@ -945,6 +980,23 @@ export function DirectiveDetailView({
           </form>
         </div>
       </div>
+
+      {activeDrawerTask && (
+        <TaskDetailDrawer
+          key={activeDrawerTask.id}
+          task={activeDrawerTask}
+          canAct={activeDrawerTask.assigned_to === currentUserId || isPrivileged}
+          isPrivileged={isPrivileged}
+          users={users}
+          onClose={() => setDrawerTaskId(null)}
+          onTaskUpdated={(updated) => {
+            setTasks((prev) =>
+              prev.map((t) => (t.id === updated.id ? updated : t))
+            );
+            router.refresh();
+          }}
+        />
+      )}
     </div>
   );
 }

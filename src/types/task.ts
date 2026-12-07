@@ -1,5 +1,8 @@
-export type TaskStatus = "pending" | "in_progress" | "completed";
+import type { FileAttachmentMeta } from "./directive";
+
+export type TaskStatus = "pending" | "in_progress" | "blocked" | "completed";
 export type TaskPriority = "low" | "medium" | "high" | "urgent";
+export type TaskCommentKind = "comment" | "progress_update" | "status_change";
 
 export interface TaskRow {
   id: string;
@@ -12,6 +15,9 @@ export interface TaskRow {
   directive_title?: string | null;
   status: TaskStatus;
   priority: TaskPriority;
+  progress: number;
+  blocked_reason?: string | null;
+  comment_count?: number;
   due_date: string | null;
   completion_note: string | null;
   completed_at: string | null;
@@ -26,3 +32,17 @@ export interface TaskRow {
   assigned_by_name?: string | null;
 }
 
+export interface TaskCommentRow {
+  id: string;
+  task_id: string;
+  user_id: string;
+  author_name: string;
+  author_role: "employee" | "admin" | "super_admin";
+  author_department: string | null;
+  message: string;
+  attachment: FileAttachmentMeta | null;
+  progress_snapshot: number | null;
+  status_snapshot: TaskStatus | null;
+  kind: TaskCommentKind;
+  created_at: string;
+}

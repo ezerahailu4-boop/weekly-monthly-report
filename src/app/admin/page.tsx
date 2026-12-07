@@ -34,6 +34,7 @@ import {
 } from "@/components/Icons";
 import type { ReportRow } from "@/types/report";
 import type { TaskRow } from "@/types/task";
+import { mapTaskRow } from "@/lib/taskQueries";
 import { StatCard } from "@/components/StatCard";
 
 export const dynamic = "force-dynamic";
@@ -129,13 +130,15 @@ export default async function AdminPage({
       ORDER BY r.created_at DESC;
     `,
     sql`
-      SELECT t.id, t.title, t.description, t.assigned_to, t.assigned_by,
-             t.status, t.priority, to_char(t.due_date, 'YYYY-MM-DD') as due_date,
+      SELECT t.id, t.title, t.description, t.assigned_to, t.assigned_by, t.directive_id,
+             t.status, t.priority, t.progress, t.blocked_reason,
+             to_char(t.due_date, 'YYYY-MM-DD') as due_date,
              t.completion_note, t.completed_at, t.telegram_notified_at, t.telegram_error,
              t.created_at, t.updated_at,
              u.full_name as assignee_name, u.email as assignee_email,
              u.department as assignee_department, u.telegram_chat_id as assignee_telegram_chat_id,
-             ab.full_name as assigned_by_name
+             ab.full_name as assigned_by_name,
+             (SELECT COUNT(*)::int FROM task_comments tc WHERE tc.task_id = t.id) as comment_count
       FROM tasks t
       JOIN users u ON t.assigned_to = u.id
       LEFT JOIN users ab ON t.assigned_by = ab.id
@@ -218,37 +221,7 @@ export default async function AdminPage({
     telegram_chat_id: t.telegram_chat_id ?? null,
   }));
 
-  const allTasks: TaskRow[] = taskRows.map((t) => ({
-    id: t.id,
-    title: t.title,
-    description: t.description || "",
-    assigned_to: t.assigned_to,
-    assigned_by: t.assigned_by,
-    status: t.status,
-    priority: t.priority,
-    due_date: t.due_date,
-    completion_note: t.completion_note,
-    completed_at: t.completed_at
-      ? typeof t.completed_at === "string"
-        ? t.completed_at
-        : t.completed_at.toISOString()
-      : null,
-    telegram_notified_at: t.telegram_notified_at
-      ? typeof t.telegram_notified_at === "string"
-        ? t.telegram_notified_at
-        : t.telegram_notified_at.toISOString()
-      : null,
-    telegram_error: t.telegram_error,
-    created_at:
-      typeof t.created_at === "string" ? t.created_at : t.created_at.toISOString(),
-    updated_at:
-      typeof t.updated_at === "string" ? t.updated_at : t.updated_at.toISOString(),
-    assignee_name: t.assignee_name,
-    assignee_email: t.assignee_email,
-    assignee_department: t.assignee_department,
-    assignee_telegram_chat_id: t.assignee_telegram_chat_id,
-    assigned_by_name: t.assigned_by_name,
-  }));
+  const allTasks: TaskRow[] = taskRows.map((t) => mapTaskRow(t as Record<string, unknown>));
 
   const todayEthDate = new Intl.DateTimeFormat("en-CA", {
     timeZone: ETHIOPIA_TIMEZONE,

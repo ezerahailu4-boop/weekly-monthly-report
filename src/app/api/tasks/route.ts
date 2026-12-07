@@ -21,13 +21,15 @@ export async function GET(request: Request) {
       isSuperAdmin && scope !== "mine"
         ? await sql`
           SELECT t.id, t.title, t.description, t.assigned_to, t.assigned_by, t.directive_id,
-                 t.status, t.priority, to_char(t.due_date, 'YYYY-MM-DD') as due_date,
+                 t.status, t.priority, t.progress, t.blocked_reason,
+                 to_char(t.due_date, 'YYYY-MM-DD') as due_date,
                  t.completion_note, t.completed_at, t.telegram_notified_at, t.telegram_error,
                  t.created_at, t.updated_at,
                  u.full_name as assignee_name, u.email as assignee_email,
                  u.department as assignee_department, u.telegram_chat_id as assignee_telegram_chat_id,
                  ab.full_name as assigned_by_name,
-                 d.reference_code as directive_ref, d.title as directive_title
+                 d.reference_code as directive_ref, d.title as directive_title,
+                 (SELECT COUNT(*)::int FROM task_comments tc WHERE tc.task_id = t.id) as comment_count
           FROM tasks t
           JOIN users u ON t.assigned_to = u.id
           LEFT JOIN users ab ON t.assigned_by = ab.id
@@ -40,13 +42,15 @@ export async function GET(request: Request) {
         : isAdmin && scope !== "mine"
           ? await sql`
           SELECT t.id, t.title, t.description, t.assigned_to, t.assigned_by, t.directive_id,
-                 t.status, t.priority, to_char(t.due_date, 'YYYY-MM-DD') as due_date,
+                 t.status, t.priority, t.progress, t.blocked_reason,
+                 to_char(t.due_date, 'YYYY-MM-DD') as due_date,
                  t.completion_note, t.completed_at, t.telegram_notified_at, t.telegram_error,
                  t.created_at, t.updated_at,
                  u.full_name as assignee_name, u.email as assignee_email,
                  u.department as assignee_department, u.telegram_chat_id as assignee_telegram_chat_id,
                  ab.full_name as assigned_by_name,
-                 d.reference_code as directive_ref, d.title as directive_title
+                 d.reference_code as directive_ref, d.title as directive_title,
+                 (SELECT COUNT(*)::int FROM task_comments tc WHERE tc.task_id = t.id) as comment_count
           FROM tasks t
           JOIN users u ON t.assigned_to = u.id
           LEFT JOIN users ab ON t.assigned_by = ab.id
@@ -59,13 +63,15 @@ export async function GET(request: Request) {
         `
           : await sql`
           SELECT t.id, t.title, t.description, t.assigned_to, t.assigned_by, t.directive_id,
-                 t.status, t.priority, to_char(t.due_date, 'YYYY-MM-DD') as due_date,
+                 t.status, t.priority, t.progress, t.blocked_reason,
+                 to_char(t.due_date, 'YYYY-MM-DD') as due_date,
                  t.completion_note, t.completed_at, t.telegram_notified_at, t.telegram_error,
                  t.created_at, t.updated_at,
                  u.full_name as assignee_name, u.email as assignee_email,
                  u.department as assignee_department, u.telegram_chat_id as assignee_telegram_chat_id,
                  ab.full_name as assigned_by_name,
-                 d.reference_code as directive_ref, d.title as directive_title
+                 d.reference_code as directive_ref, d.title as directive_title,
+                 (SELECT COUNT(*)::int FROM task_comments tc WHERE tc.task_id = t.id) as comment_count
           FROM tasks t
           JOIN users u ON t.assigned_to = u.id
           LEFT JOIN users ab ON t.assigned_by = ab.id
@@ -247,13 +253,15 @@ async function handleBulkCreate(
   const taskIds = createdTasks.map((ct) => ct.id);
   const fullRows = await sql`
     SELECT t.id, t.title, t.description, t.assigned_to, t.assigned_by, t.directive_id,
-           t.status, t.priority, to_char(t.due_date, 'YYYY-MM-DD') as due_date,
+           t.status, t.priority, t.progress, t.blocked_reason,
+           to_char(t.due_date, 'YYYY-MM-DD') as due_date,
            t.completion_note, t.completed_at, t.telegram_notified_at, t.telegram_error,
            t.created_at, t.updated_at,
            u.full_name as assignee_name, u.email as assignee_email,
            u.department as assignee_department, u.telegram_chat_id as assignee_telegram_chat_id,
            ab.full_name as assigned_by_name,
-           d.reference_code as directive_ref, d.title as directive_title
+           d.reference_code as directive_ref, d.title as directive_title,
+           0::int as comment_count
     FROM tasks t
     JOIN users u ON t.assigned_to = u.id
     LEFT JOIN users ab ON t.assigned_by = ab.id
@@ -356,13 +364,15 @@ async function handleSingleCreate(
 
   const fullRows = await sql`
     SELECT t.id, t.title, t.description, t.assigned_to, t.assigned_by, t.directive_id,
-           t.status, t.priority, to_char(t.due_date, 'YYYY-MM-DD') as due_date,
+           t.status, t.priority, t.progress, t.blocked_reason,
+           to_char(t.due_date, 'YYYY-MM-DD') as due_date,
            t.completion_note, t.completed_at, t.telegram_notified_at, t.telegram_error,
            t.created_at, t.updated_at,
            u.full_name as assignee_name, u.email as assignee_email,
            u.department as assignee_department, u.telegram_chat_id as assignee_telegram_chat_id,
            ab.full_name as assigned_by_name,
-           d.reference_code as directive_ref, d.title as directive_title
+           d.reference_code as directive_ref, d.title as directive_title,
+           0::int as comment_count
     FROM tasks t
     JOIN users u ON t.assigned_to = u.id
     LEFT JOIN users ab ON t.assigned_by = ab.id

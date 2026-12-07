@@ -13,7 +13,9 @@ import {
   IconCheckSquare,
   IconChevronDown,
   IconClock,
+  IconEdit,
   IconFileText,
+  IconMessageSquare,
   IconMinus,
   IconPlus,
   IconSearch,
@@ -24,6 +26,7 @@ import {
   IconX,
 } from "./Icons";
 import { TelegramConnectCard } from "./TelegramConnectCard";
+import { TaskDetailDrawer } from "./TaskDetailDrawer";
 import { formatDate } from "@/lib/dateUtils";
 import type { TaskPriority, TaskRow, TaskStatus } from "@/types/task";
 import {
@@ -51,13 +54,22 @@ const PRIORITY_STYLES: Record<TaskPriority, string> = {
 const STATUS_STYLES: Record<TaskStatus, string> = {
   pending: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20",
   in_progress: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/20",
+  blocked: "bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/20",
   completed: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20",
 };
 
 const STATUS_LABELS: Record<TaskStatus, string> = {
   pending: "Pending",
   in_progress: "In Progress",
+  blocked: "Blocked",
   completed: "Completed",
+};
+
+const PROGRESS_BAR_STYLES: Record<TaskStatus, string> = {
+  pending: "bg-amber-500",
+  in_progress: "bg-blue-500",
+  blocked: "bg-rose-500",
+  completed: "bg-emerald-500",
 };
 
 export function TaskWorkspace({
@@ -211,10 +223,14 @@ export function TaskWorkspace({
     ]);
   }
 
-  // Complete Task modal state
+  // Complete Task modal state & Detail Drawer state
   const [completingTask, setCompletingTask] = useState<TaskRow | null>(null);
   const [completionNote, setCompletionNote] = useState("");
   const [busyTaskId, setBusyTaskId] = useState<string | null>(null);
+  const [drawerState, setDrawerState] = useState<{
+    taskId: string;
+    mode: "updates" | "edit";
+  } | null>(null);
 
   const [banner, setBanner] = useState<{ type: "ok" | "warn" | "err"; text: string } | null>(
     null
@@ -252,9 +268,15 @@ export function TaskWorkspace({
   const inProgressCount = visibleScopeTasks.filter(
     (t) => t.status === "in_progress"
   ).length;
+  const blockedCount = visibleScopeTasks.filter(
+    (t) => t.status === "blocked"
+  ).length;
   const completedCount = visibleScopeTasks.filter(
     (t) => t.status === "completed"
   ).length;
+  const drawerTask = drawerState
+    ? tasks.find((t) => t.id === drawerState.taskId) ?? null
+    : null;
 
   async function handleCreateTask(e: React.FormEvent) {
     e.preventDefault();
@@ -444,8 +466,8 @@ export function TaskWorkspace({
       {/* Optional Telegram Link Card */}
       {showTelegramCard && <TelegramConnectCard compact />}
 
-      {/* 4 Task Stat Cards */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      {/* 5 Task Stat Cards */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 lg:grid-cols-5">
         <div className="rounded-xl border border-border bg-card p-4 sm:p-5 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -489,6 +511,20 @@ export function TaskWorkspace({
         </div>
 
         <div className="rounded-xl border border-border bg-card p-4 sm:p-5 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Blocked
+            </span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400">
+              <IconAlertCircle size={16} />
+            </div>
+          </div>
+          <p className="font-display text-2xl sm:text-3xl font-bold text-rose-700 dark:text-rose-300 mt-2 tabular-nums">
+            {blockedCount}
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-border bg-card p-4 sm:p-5 shadow-xs col-span-2 sm:col-span-1">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Completed
@@ -566,7 +602,7 @@ export function TaskWorkspace({
         <div className="flex flex-wrap items-center gap-2">
           {/* Status Pills */}
           <div className="inline-flex h-9 items-center rounded-lg bg-muted p-1 text-muted-foreground text-xs border border-border/60">
-            {(["all", "pending", "in_progress", "completed"] as const).map((s) => (
+            {(["all", "pending", "in_progress", "blocked", "completed"] as const).map((s) => (
               <button
                 key={s}
                 type="button"
@@ -730,6 +766,37 @@ export function TaskWorkspace({
                       )}
                     </div>
 
+                    {/* Progress Bar */}
+                    <div className="pt-1.5 max-w-md space-y-1">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="font-medium text-muted-foreground">
+                          Progress
+                        </span>
+                        <span className="font-bold tabular-nums text-foreground">
+                          {task.progress ?? 0}%
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                        <div
+                          className={`h-full rounded-full transition-all duration-300 ${
+                            PROGRESS_BAR_STYLES[task.status]
+                          }`}
+                          style={{ width: `${task.progress ?? 0}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Blocker Notice */}
+                    {task.status === "blocked" && task.blocked_reason && (
+                      <div className="mt-2 rounded-lg border border-rose-500/25 bg-rose-500/8 px-3 py-2 text-xs text-rose-700 dark:text-rose-300 flex items-start gap-2">
+                        <IconAlertCircle size={14} className="mt-0.5 shrink-0" />
+                        <span>
+                          <strong className="font-semibold">Blocker:</strong>{" "}
+                          {task.blocked_reason}
+                        </span>
+                      </div>
+                    )}
+
                     {/* Completion Note if completed */}
                     {task.status === "completed" && (
                       <div className="mt-2 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3 text-xs">
@@ -749,6 +816,22 @@ export function TaskWorkspace({
 
                   {/* Right Actions */}
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDrawerState({ taskId: task.id, mode: "updates" })
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted transition-colors"
+                    >
+                      <IconMessageSquare size={13} className="text-muted-foreground" />
+                      <span>Updates</span>
+                      {(task.comment_count ?? 0) > 0 && (
+                        <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-primary">
+                          {task.comment_count}
+                        </span>
+                      )}
+                    </button>
+
                     {canActOnTask && task.status === "pending" && (
                       <button
                         type="button"
@@ -783,6 +866,20 @@ export function TaskWorkspace({
                         className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted transition-colors disabled:opacity-50"
                       >
                         Reopen
+                      </button>
+                    )}
+
+                    {isPrivileged && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDrawerState({ taskId: task.id, mode: "edit" })
+                        }
+                        title="Edit or reassign task"
+                        className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-semibold text-foreground hover:bg-muted transition-colors"
+                      >
+                        <IconEdit size={12} className="text-muted-foreground" />
+                        Edit
                       </button>
                     )}
 
@@ -1294,6 +1391,25 @@ export function TaskWorkspace({
             </form>
           </div>
         </div>
+      )}
+
+      {/* Task Progress, Comments & Edit Slide-Over Drawer */}
+      {drawerTask && drawerState && (
+        <TaskDetailDrawer
+          key={`${drawerTask.id}-${drawerState.mode}`}
+          task={drawerTask}
+          initialMode={drawerState.mode}
+          canAct={drawerTask.assigned_to === currentUserId || isPrivileged}
+          isPrivileged={isPrivileged}
+          users={users}
+          onClose={() => setDrawerState(null)}
+          onTaskUpdated={(updated) => {
+            setTasks((prev) =>
+              prev.map((t) => (t.id === updated.id ? updated : t))
+            );
+            router.refresh();
+          }}
+        />
       )}
     </div>
   );
