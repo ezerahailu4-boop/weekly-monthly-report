@@ -81,12 +81,15 @@ export default async function AdminPage({
     return value.trim();
   }
 
-  // Super admin selects which company to manage; others see their own.
-  // Empty or invalid company_id (e.g. ?company_id= or ?company_id=garbage)
-  // is treated as "not provided" — never cast to uuid unsafely.
-  const rawCompanyId = isSuperAdmin ? safeCompanyId(params.company_id) : null;
+  // Super admin defaults to All companies (null) unless an explicit valid company_id is selected;
+  // regular admins are always scoped to their assigned company.
+  const selectedCompanyId = isSuperAdmin
+    ? safeCompanyId(params.company_id)
+    : (user.company_id ?? null);
 
-  const selectedCompanyId = rawCompanyId ?? (user.company_id ?? null);
+  const companyQuery =
+    isSuperAdmin && selectedCompanyId ? `&company_id=${selectedCompanyId}` : "";
+  const tabHref = (tab: string) => `/admin?tab=${tab}${companyQuery}`;
 
   // Super admins can assign any active company; admins can see their own company assignment.
   const companyRows =
@@ -325,6 +328,7 @@ export default async function AdminPage({
                 Manage company
               </label>
               <select
+                key={selectedCompanyId ?? "all"}
                 name="company_id"
                 defaultValue={selectedCompanyId || ""}
                 className="rounded-lg border border-border bg-muted/30 px-3 py-1.5 text-xs font-medium text-foreground outline-none focus:border-accent focus:ring-1 focus:ring-accent"
@@ -343,7 +347,7 @@ export default async function AdminPage({
           {/* Segmented Tab Control */}
           <div className="mt-6 flex flex-wrap items-center gap-1 rounded-xl bg-muted p-1 text-muted-foreground text-xs w-fit border border-border">
             <Link
-              href="/admin?tab=team"
+              href={tabHref("team")}
               className={`inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 font-semibold transition-all ${
                 activeTab === "team"
                   ? "bg-card text-foreground shadow-2xs"
@@ -355,7 +359,7 @@ export default async function AdminPage({
             </Link>
 
             <Link
-              href="/admin?tab=tasks"
+              href={tabHref("tasks")}
               className={`inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 font-semibold transition-all ${
                 activeTab === "tasks"
                   ? "bg-card text-foreground shadow-2xs"
@@ -367,7 +371,7 @@ export default async function AdminPage({
             </Link>
 
             <Link
-              href="/admin?tab=settings"
+              href={tabHref("settings")}
               className={`inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 font-semibold transition-all ${
                 activeTab === "settings"
                   ? "bg-card text-foreground shadow-2xs"
@@ -379,7 +383,7 @@ export default async function AdminPage({
             </Link>
 
             <Link
-              href="/admin?tab=reports"
+              href={tabHref("reports")}
               className={`inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 font-semibold transition-all ${
                 activeTab === "reports"
                   ? "bg-card text-foreground shadow-2xs"
@@ -392,7 +396,7 @@ export default async function AdminPage({
 
             {isSuperAdmin && (
               <Link
-                href={`/admin?tab=companies${selectedCompanyId ? `&company_id=${selectedCompanyId}` : ""}`}
+                href={tabHref("companies")}
                 className={`inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 font-semibold transition-all ${
                   activeTab === "companies"
                     ? "bg-card text-foreground shadow-2xs"
@@ -405,7 +409,7 @@ export default async function AdminPage({
             )}
 
             <Link
-              href="/admin?tab=analytics"
+              href={tabHref("analytics")}
               className={`inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 font-semibold transition-all ${
                 activeTab === "analytics"
                   ? "bg-card text-foreground shadow-2xs"
@@ -417,7 +421,7 @@ export default async function AdminPage({
             </Link>
 
             <Link
-              href="/admin?tab=password-resets"
+              href={tabHref("password-resets")}
               className={`inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 font-semibold transition-all ${
                 activeTab === "password-resets"
                   ? "bg-card text-foreground shadow-2xs"
