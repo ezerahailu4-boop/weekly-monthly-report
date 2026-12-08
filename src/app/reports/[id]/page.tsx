@@ -9,6 +9,10 @@ import { renderReportHtml } from "@/lib/reportHtml";
 import { StatusBadge } from "@/components/StatusBadge";
 import { ReportActionButtons } from "@/components/ReportActionButtons";
 import {
+  ReportCommentsSection,
+  type ReportCommentRow,
+} from "@/components/ReportCommentsSection";
+import {
   IconAlertCircle,
   IconBuilding,
   IconCalendar,
@@ -87,12 +91,34 @@ export default async function ReportDetailPage({
         windowStatus,
         String(row.report_type) as ReportType
       );
-  const activityRows = await sql`
-    SELECT a.action, a.details, a.created_at, u.full_name AS actor_name
-    FROM activity_log a LEFT JOIN users u ON a.actor_id = u.id
-    WHERE a.entity_type = 'report' AND a.entity_id = ${id}
-    ORDER BY a.created_at DESC LIMIT 12;
-  `;
+  const [activityRows, commentRows] = await Promise.all([
+    sql`
+      SELECT a.action, a.details, a.created_at, u.full_name AS actor_name
+      FROM activity_log a LEFT JOIN users u ON a.actor_id = u.id
+      WHERE a.entity_type = 'report' AND a.entity_id = ${id}
+      ORDER BY a.created_at DESC LIMIT 12;
+    `,
+    sql`
+      SELECT c.id, c.user_id, c.message, c.created_at,
+             u.full_name AS author_name, u.role AS author_role, u.department AS author_department
+      FROM report_comments c
+      LEFT JOIN users u ON c.user_id = u.id
+      WHERE c.report_id = ${id}
+      ORDER BY c.created_at ASC;
+    `,
+  ]);
+  const initialComments: ReportCommentRow[] = commentRows.map((c) => ({
+    id: String(c.id),
+    user_id: c.user_id ? String(c.user_id) : null,
+    message: String(c.message),
+    created_at:
+      typeof c.created_at === "string"
+        ? c.created_at
+        : (c.created_at as Date).toISOString(),
+    author_name: c.author_name ? String(c.author_name) : null,
+    author_role: c.author_role ? String(c.author_role) : null,
+    author_department: c.author_department ? String(c.author_department) : null,
+  }));
   const windowLocked = !windowStatus.isOpen && !graceAccess?.canSubmit && !isPrivileged;
 
   const report: ReportRow = {
@@ -159,6 +185,20 @@ export default async function ReportDetailPage({
         />
       </div>
 
+      {/* Revision Requested Notice for Author */}
+      {report.status === "revision_requested" && (
+        <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-3 no-print">
+          <IconAlertCircle size={18} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+          <div>
+            <p className="font-bold">Revisions Requested by Management</p>
+            <p className="mt-0.5">
+              Please review the executive feedback below, click <strong>Edit</strong> to update your report, and then click{" "}
+              <strong>&quot;Resubmit to Management&quot;</strong>.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Draft Notice for Author */}
       {report.status === "draft" && (
         <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-3 no-print">
@@ -224,6 +264,8 @@ export default async function ReportDetailPage({
           </p>
         </div>
       )}
+
+      <ReportCommentsSection reportId={report.id} initialComments={initialComments} />
 
       <section className="rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5 no-print" aria-labelledby="activity-title">
         <div className="flex items-start justify-between gap-4">

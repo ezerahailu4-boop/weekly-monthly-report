@@ -213,6 +213,9 @@ export async function PATCH(request: Request) {
       telegram_chat_id,
       company_id,
       new_password,
+      excused_from,
+      excused_until,
+      excused_reason,
     } = await request.json();
 
     if (!id) {
@@ -220,7 +223,10 @@ export async function PATCH(request: Request) {
     }
 
     const existingRows = await sql`
-      SELECT id, email, role, full_name, department, telegram_chat_id, telegram_linked_at, company_id, password_hash
+      SELECT id, email, role, full_name, department, telegram_chat_id, telegram_linked_at, company_id, password_hash,
+             to_char(excused_from, 'YYYY-MM-DD') as excused_from,
+             to_char(excused_until, 'YYYY-MM-DD') as excused_until,
+             excused_reason
       FROM users WHERE id = ${id} LIMIT 1;
     `;
     if (existingRows.length === 0) {
@@ -288,6 +294,40 @@ export async function PATCH(request: Request) {
       nextCompanyId = companyRows[0].id;
     }
 
+    const YMD_RE = /^\d{4}-\d{2}-\d{2}$/;
+    const nextExcusedFrom =
+      excused_from === undefined
+        ? existing.excused_from
+        : typeof excused_from === "string" && YMD_RE.test(excused_from.trim())
+        ? excused_from.trim()
+        : null;
+    const nextExcusedUntil =
+      excused_until === undefined
+        ? existing.excused_until
+        : typeof excused_until === "string" && YMD_RE.test(excused_until.trim())
+        ? excused_until.trim()
+        : null;
+    if ((nextExcusedFrom && !nextExcusedUntil) || (!nextExcusedFrom && nextExcusedUntil)) {
+      return NextResponse.json(
+        { error: "Provide both Leave From and Leave Until dates, or clear both." },
+        { status: 400 }
+      );
+    }
+    if (nextExcusedFrom && nextExcusedUntil && nextExcusedFrom > nextExcusedUntil) {
+      return NextResponse.json(
+        { error: "Leave From date cannot be after Leave Until date." },
+        { status: 400 }
+      );
+    }
+    const nextExcusedReason =
+      !nextExcusedFrom
+        ? null
+        : excused_reason === undefined
+        ? existing.excused_reason
+        : typeof excused_reason === "string" && excused_reason.trim()
+        ? excused_reason.trim().slice(0, 200)
+        : null;
+
     const rows = await sql`
       UPDATE users
       SET full_name = ${typeof full_name === "string" && full_name.trim() ? full_name.trim() : existing.full_name},
@@ -296,7 +336,10 @@ export async function PATCH(request: Request) {
           telegram_chat_id = ${cleanChatId},
           telegram_linked_at = ${nextLinkedAt},
           company_id = ${nextCompanyId},
-          password_hash = ${nextPasswordHash}
+          password_hash = ${nextPasswordHash},
+          excused_from = ${nextExcusedFrom}::date,
+          excused_until = ${nextExcusedUntil}::date,
+          excused_reason = ${nextExcusedReason}
       WHERE id = ${id}
       RETURNING id, email, full_name, department, role, telegram_chat_id, telegram_username, company_id, created_at;
     `;
@@ -345,6 +388,9 @@ export async function PATCH(request: Request) {
     const userRows = await sql`
       SELECT u.id, u.email, u.full_name, u.department, u.role,
              u.telegram_chat_id, u.telegram_username, u.company_id, u.created_at,
+             to_char(u.excused_from, 'YYYY-MM-DD') as excused_from,
+             to_char(u.excused_until, 'YYYY-MM-DD') as excused_until,
+             u.excused_reason,
              c.name AS company_name, c.logo_url AS company_logo_url
       FROM users u LEFT JOIN companies c ON c.id = u.company_id
       WHERE u.id = ${rows[0].id} LIMIT 1;

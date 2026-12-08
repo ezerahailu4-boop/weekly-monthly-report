@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { runComplianceEnforcement } from "@/lib/warnings";
+import {
+  cleanupStalePortalData,
+  notifyExpiredGraceWarnings,
+  runComplianceEnforcement,
+} from "@/lib/warnings";
 import { safeTimingCompare } from "@/lib/safeCompare";
 
 async function handleCron(request: Request) {
@@ -43,8 +47,10 @@ async function handleCron(request: Request) {
       triggerSource: "auto",
       portalOrigin,
     });
+    const graceExpiry = await notifyExpiredGraceWarnings(portalOrigin);
+    await cleanupStalePortalData();
 
-    return NextResponse.json({ success: true, summary });
+    return NextResponse.json({ success: true, summary, graceExpiry });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Enforcement failed";
     console.error("Automatic enforcement error:", message);

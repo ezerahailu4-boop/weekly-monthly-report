@@ -17,6 +17,7 @@ import {
   buildWarningLetterDocx,
   composeWarningLetterContent,
 } from "./warningLetter";
+import { createNotification } from "./activity";
 import type { ReportType } from "@/types/report";
 import type {
   DisciplinaryWarningRow,
@@ -339,7 +340,7 @@ export async function deliverWarningTelegram(params: {
 
 export interface IssueWarningOutcome {
   issued: boolean;
-  skippedReason?: "user_not_found" | "already_submitted" | "already_warned";
+  skippedReason?: "user_not_found" | "already_submitted" | "already_warned" | "excused_leave";
   warning?: DisciplinaryWarningRow;
   telegram?: { sent: boolean; error?: string };
 }
@@ -355,7 +356,9 @@ export async function issueWarningForMissedReport(params: {
   portalOrigin?: string | null;
 }): Promise<IssueWarningOutcome> {
   const userRows = await sql`
-    SELECT id, full_name, email, department
+    SELECT id, full_name, email, department,
+           to_char(excused_from, 'YYYY-MM-DD') as excused_from,
+           to_char(excused_until, 'YYYY-MM-DD') as excused_until
     FROM users
     WHERE id = ${params.userId}
     LIMIT 1;
@@ -364,6 +367,16 @@ export async function issueWarningForMissedReport(params: {
     return { issued: false, skippedReason: "user_not_found" };
   }
   const targetUser = userRows[0];
+
+  if (
+    params.triggerSource === "auto" &&
+    targetUser.excused_from &&
+    targetUser.excused_until &&
+    String(targetUser.excused_from) <= params.periodEnd &&
+    String(targetUser.excused_until) >= params.periodStart
+  ) {
+    return { issued: false, skippedReason: "excused_leave" };
+  }
 
   // Skip if user already submitted/reviewed a report overlapping this period
   const submittedRows = await sql`
@@ -494,6 +507,19 @@ export async function issueWarningForMissedReport(params: {
   `;
 
   const warningId = String(inserted[0].id);
+  const reportTitleShort =
+    params.reportType === "monthly" ? "Monthly Progress Report" : "Weekly Performance Report";
+  await createNotification({
+    userId: params.userId,
+    title:
+      warningLevel === "written_letter"
+        ? "Official Warning Letter Issued"
+        : "Verbal Warning Issued",
+    message: `Missed ${reportTitleShort} (${params.periodLabel}). Open and acknowledge receipt to unlock a 48h late submission window.`,
+    href: `/warnings/${warningId}`,
+    kind: "warning",
+  }).catch(() => {});
+
   const telegram = await deliverWarningTelegram({
     warningId,
     portalOrigin: params.portalOrigin,
@@ -711,5 +737,175 @@ export async function runComplianceEnforcement(params: {
     telegramFailed,
     issuedWarnings,
   };
+}
+
+/**
+ * Detect acknowledged warnings whose 48-hour grace period expired without a late submission
+ * and notify company admins / Direction once.
+ */
+export async function notifyExpiredGraceWarnings(
+  portalOrigin?: string | null
+): Promise<{ expiredCount: number; notifiedAdmins: number }> {
+  const rows = await sql`
+    SELECT w.id, w.user_id, w.report_type, w.period_label, w.grace_expires_at,
+           u.full_name, u.company_id
+    FROM disciplinary_warnings w
+    JOIN users u ON w.user_id = u.id
+    WHERE w.status = 'acknowledged'
+      AND w.grace_consumed_at IS NULL
+      AND w.grace_expires_at IS NOT NULL
+      AND w.grace_expires_at < now()
+      AND w.grace_expiry_notified_at IS NULL;
+  `;
+
+  if (rows.length === 0) return { expiredCount: 0, notifiedAdmins: 0 };
+
+  let notifiedAdmins = 0;
+  const origin = (portalOrigin || process.env.NEXT_PUBLIC_APP_URL || "https://yetaf-weekly-monthly-report.vercel.app").replace(/\/$/, "");
+
+  for (const w of rows) {
+    const wid = String(w.id);
+    await sql`
+      UPDATE disciplinary_warnings
+      SET grace_expiry_notified_at = now()
+      WHERE id = ${wid};
+    `;
+
+    const admins = await sql`
+      SELECT id, telegram_chat_id
+      FROM users
+      WHERE role = 'super_admin' OR (role = 'admin' AND company_id = ${w.company_id});
+    `;
+
+    const settings = await getCompanySettingsForUser(String(w.user_id));
+    const title = "48h Late Grace Expired Unsubmitted";
+    const msg = `${w.full_name || "Employee"} failed to submit ${w.report_type} report (${w.period_label}) before the 48h grace deadline.`;
+
+    for (const adm of admins) {
+      await createNotification({
+        userId: String(adm.id),
+        title,
+        message: msg,
+        href: `/warnings/${wid}`,
+        kind: "warning",
+      }).catch(() => {});
+      notifiedAdmins += 1;
+
+      if (settings.telegram_bot_token && adm.telegram_chat_id) {
+        await sendTelegramMessage({
+          botToken: settings.telegram_bot_token,
+          chatId: String(adm.telegram_chat_id),
+          text: `🚨 <b>${escapeTelegramHtml(title)}</b>\n\n${escapeTelegramHtml(msg)}`,
+          portalHttpsUrl: `${origin}/warnings/${wid}`,
+          buttonText: "Review Warning Record",
+        }).catch(() => {});
+      }
+    }
+  }
+
+  return { expiredCount: rows.length, notifiedAdmins };
+}
+
+/**
+ * Send automated pre-deadline reminders when a company's reporting window is open
+ * and closing within the next 15 hours (e.g., Sunday evening cron before Mon 04:00 AM EAT close).
+ */
+export async function sendPreDeadlineReminders(
+  portalOrigin?: string | null
+): Promise<{ companiesChecked: number; remindedUsers: number }> {
+  const companySettingsList = await getAllActiveCompanySettings();
+  const todayEthYmd = new Intl.DateTimeFormat("en-CA", {
+    timeZone: ETHIOPIA_TIMEZONE,
+  }).format(new Date());
+  const weekBounds = getWeekBounds(todayEthYmd);
+  const origin = (portalOrigin || process.env.NEXT_PUBLIC_APP_URL || "https://yetaf-weekly-monthly-report.vercel.app").replace(/\/$/, "");
+
+  let companiesChecked = 0;
+  let remindedUsers = 0;
+
+  for (const settings of companySettingsList) {
+    const windowStatus = evaluateReportingWindow(settings);
+    if (!windowStatus.isOpen || windowStatus.minutesUntilChange > 15 * 60) {
+      continue;
+    }
+    companiesChecked += 1;
+
+    const employees = settings.company_id
+      ? await sql`
+          SELECT id, full_name, telegram_chat_id,
+                 to_char(excused_from, 'YYYY-MM-DD') as excused_from,
+                 to_char(excused_until, 'YYYY-MM-DD') as excused_until
+          FROM users
+          WHERE role = 'employee' AND company_id = ${settings.company_id};
+        `
+      : await sql`
+          SELECT id, full_name, telegram_chat_id,
+                 to_char(excused_from, 'YYYY-MM-DD') as excused_from,
+                 to_char(excused_until, 'YYYY-MM-DD') as excused_until
+          FROM users
+          WHERE role = 'employee';
+        `;
+
+    const submitted = await sql`
+      SELECT DISTINCT user_id
+      FROM reports
+      WHERE report_type = 'weekly'
+        AND status IN ('submitted', 'reviewed')
+        AND period_start <= ${weekBounds.end}::date
+        AND period_end >= ${weekBounds.start}::date;
+    `;
+    const submittedSet = new Set(submitted.map((r) => String(r.user_id)));
+
+    for (const emp of employees) {
+      const uid = String(emp.id);
+      if (submittedSet.has(uid)) continue;
+      if (
+        emp.excused_from &&
+        emp.excused_until &&
+        String(emp.excused_from) <= weekBounds.end &&
+        String(emp.excused_until) >= weekBounds.start
+      ) {
+        continue;
+      }
+
+      remindedUsers += 1;
+      await createNotification({
+        userId: uid,
+        title: "Reporting Window Closing Soon",
+        message: `Weekly report (${weekBounds.start} to ${weekBounds.end}) closes soon (${windowStatus.countdownLabel}).`,
+        href: "/reports/new/weekly",
+        kind: "warning",
+      }).catch(() => {});
+
+      if (settings.telegram_bot_token && emp.telegram_chat_id) {
+        const text =
+          `⏰ <b>Pre-Deadline Reminder — YETAF HOLDING</b>\n\n` +
+          `Hello <b>${escapeTelegramHtml(emp.full_name)}</b>,\n` +
+          `The weekly reporting window closes soon (<b>${escapeTelegramHtml(windowStatus.countdownLabel)}</b>).\n` +
+          `Please submit your Weekly Performance Report (${escapeTelegramHtml(weekBounds.start)} – ${escapeTelegramHtml(weekBounds.end)}) before lock.`;
+
+        await sendTelegramMessage({
+          botToken: settings.telegram_bot_token,
+          chatId: String(emp.telegram_chat_id),
+          text,
+          portalHttpsUrl: `${origin}/reports/new/weekly`,
+          buttonText: "Submit Weekly Report",
+        }).catch(() => {});
+      }
+    }
+  }
+
+  return { companiesChecked, remindedUsers };
+}
+
+/**
+ * Purge stale sessions, expired rate-limit entries, and old read notifications.
+ */
+export async function cleanupStalePortalData(): Promise<void> {
+  await Promise.allSettled([
+    sql`DELETE FROM sessions WHERE expires_at < now() - interval '1 day';`,
+    sql`DELETE FROM rate_limit_entries WHERE reset_at < now() - interval '1 hour';`,
+    sql`DELETE FROM notifications WHERE read_at IS NOT NULL AND read_at < now() - interval '90 days';`,
+  ]);
 }
 

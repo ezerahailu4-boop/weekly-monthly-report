@@ -1,17 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { StatCard } from "@/components/StatCard";
 import { DashboardReportsTable } from "@/components/DashboardReportsTable";
-import {
-  IconCompass,
-  IconDownload,
-  IconLayers,
-  IconPlus,
-  IconTarget,
-  IconCheckSquare,
-} from "@/components/Icons";
-import { Button } from "@/components/ui";
 
 export default function DashboardLoading() {
   return (

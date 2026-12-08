@@ -9,8 +9,6 @@ import {
   CartesianGrid,
   Cell,
   Legend,
-  Line,
-  LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -18,22 +16,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type { ReportRow } from "@/types/report";
 import { Badge } from "@/components/ui";
-import {
-  IconBarChart,
-  IconBuilding,
-  IconLayers,
-  IconTrendingUp,
-} from "@/components/Icons";
-
-interface DashboardChartsProps {
-  reports: ReportRow[];
-  employees: { id: string; department: string | null }[];
-  asOfDate: string;
-  weekPeriod: { start: string; end: string };
-  monthPeriod: { start: string; end: string };
-}
+import { IconBuilding } from "@/components/Icons";
 
 const SHORT_MONTHS = [
   "Jan", "Feb", "Mar", "Apr", "May", "Jun",
@@ -59,41 +43,6 @@ const CHART_COLORS = {
   warning: "var(--warning-text)",
   surface: "var(--border)",
 };
-
-function parseYmd(value: string): Date {
-  const [year, month, day] = value.slice(0, 10).split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day));
-}
-
-function weekStart(date: Date): Date {
-  const monday = new Date(date);
-  const day = monday.getUTCDay();
-  monday.setUTCDate(monday.getUTCDate() + (day === 0 ? -6 : 1 - day));
-  return monday;
-}
-
-function ymd(date: Date): string {
-  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
-}
-
-function weekLabel(date: Date): string {
-  return `${SHORT_MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}`;
-}
-
-function hasFiledReport(
-  reports: ReportRow[],
-  userId: string,
-  type: "weekly" | "monthly",
-  period: { start: string; end: string },
-): boolean {
-  return reports.some((report) =>
-    report.user_id === userId &&
-    report.report_type === type &&
-    report.status !== "draft" &&
-    report.period_start <= period.end &&
-    report.period_end >= period.start
-  );
-}
 
 export interface StatusChartProps {
   submitted: number;

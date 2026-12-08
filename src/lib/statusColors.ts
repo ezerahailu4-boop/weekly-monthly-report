@@ -3,7 +3,13 @@
  * Statuses use semantic colours only: green (success), amber (pending/draft), red (overdue/error).
  * Brand surfaces use indigo. Values adapt to theme via Tailwind semantic classes.
  */
-export type StatusVariant = "draft" | "submitted" | "reviewed" | "overdue" | "warning";
+export type StatusVariant =
+  | "draft"
+  | "submitted"
+  | "revision_requested"
+  | "reviewed"
+  | "overdue"
+  | "warning";
 
 export type RoleVariant = "employee" | "admin" | "super_admin";
 
@@ -26,6 +32,12 @@ const STATUS_COLORS: Record<StatusVariant, StatusColorDef> = {
     border: "border-indigo-200",
     text: "text-indigo-700",
     dot: "bg-indigo-600",
+  },
+  revision_requested: {
+    bg: "bg-amber-50",
+    border: "border-amber-300",
+    text: "text-amber-800",
+    dot: "bg-amber-600",
   },
   reviewed: {
     bg: "bg-success-50",

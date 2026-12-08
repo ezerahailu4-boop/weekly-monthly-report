@@ -9,6 +9,7 @@ import { getWeekBounds, getMonthBounds } from "@/lib/compliancePeriods";
 import { AdminUserManagement, type CompanyOption, type TeamMember } from "@/components/AdminUserManagement";
 import { AdminCompanies } from "@/components/AdminCompanies";
 import { AdminPasswordResets } from "@/components/AdminPasswordResets";
+import { AdminAuditLog } from "@/components/AdminAuditLog";
 import { OverdueAlertsPanel, type OverdueEntry } from "@/components/OverdueAlertsPanel";
 import { AdminWindowSettings } from "@/components/AdminWindowSettings";
 import { AdminGovernanceControls } from "@/components/AdminGovernanceControls";
@@ -68,6 +69,7 @@ export default async function AdminPage({
     params.tab === "settings" ||
     params.tab === "analytics" ||
     params.tab === "password-resets" ||
+    params.tab === "audit" ||
     params.tab === "companies"
       ? params.tab
       : "analytics";
@@ -108,6 +110,9 @@ export default async function AdminPage({
     sql`
       SELECT u.id, u.email, u.full_name, u.department, u.role,
              u.telegram_chat_id, u.telegram_username, u.created_at, u.company_id,
+             to_char(u.excused_from, 'YYYY-MM-DD') as excused_from,
+             to_char(u.excused_until, 'YYYY-MM-DD') as excused_until,
+             u.excused_reason,
              c.name AS company_name, c.logo_url AS company_logo_url
       FROM users u LEFT JOIN companies c ON c.id = u.company_id
       WHERE (${selectedCompanyId}::uuid IS NULL OR u.company_id = ${selectedCompanyId}::uuid)
@@ -220,6 +225,9 @@ export default async function AdminPage({
     company_id: t.company_id ?? null,
     company_name: t.company_name ?? null,
     company_logo_url: t.company_logo_url ?? null,
+    excused_from: t.excused_from ?? null,
+    excused_until: t.excused_until ?? null,
+    excused_reason: t.excused_reason ?? null,
     created_at:
       typeof t.created_at === "string" ? t.created_at : t.created_at.toISOString(),
   }));
@@ -258,15 +266,25 @@ export default async function AdminPage({
   );
   const overdueList: OverdueEntry[] = teamList
     .filter((m) => m.role === "employee")
-    .map((m) => ({
-      id: m.id,
-      full_name: m.full_name ?? m.email ?? "",
-      email: m.email ?? "",
-      department: m.department ?? null,
-      telegram_chat_id: m.telegram_chat_id ?? null,
-      missingWeekly: !submittedSet.has(`${m.id}:weekly`),
-      missingMonthly: !submittedSet.has(`${m.id}:monthly`),
-    }))
+    .map((m) => {
+      const excusedWeekly =
+        Boolean(m.excused_from && m.excused_until) &&
+        String(m.excused_from) <= currentWeekBounds.end &&
+        String(m.excused_until) >= currentWeekBounds.start;
+      const excusedMonthly =
+        Boolean(m.excused_from && m.excused_until) &&
+        String(m.excused_from) <= currentMonthBounds.end &&
+        String(m.excused_until) >= currentMonthBounds.start;
+      return {
+        id: m.id,
+        full_name: m.full_name ?? m.email ?? "",
+        email: m.email ?? "",
+        department: m.department ?? null,
+        telegram_chat_id: m.telegram_chat_id ?? null,
+        missingWeekly: !submittedSet.has(`${m.id}:weekly`) && !excusedWeekly,
+        missingMonthly: !submittedSet.has(`${m.id}:monthly`) && !excusedMonthly,
+      };
+    })
     .filter((e) => e.missingWeekly || e.missingMonthly);
 
   const taskStats: Record<string, StaffTaskCounts> = {};
@@ -431,6 +449,18 @@ export default async function AdminPage({
               <IconKey size={14} />
               <span>Password Resets</span>
             </Link>
+
+            <Link
+              href={tabHref("audit")}
+              className={`inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 font-semibold transition-all ${
+                activeTab === "audit"
+                  ? "bg-card text-foreground shadow-2xs"
+                  : "hover:text-foreground"
+              }`}
+            >
+              <IconShield size={14} />
+              <span>Audit Log</span>
+            </Link>
           </div>
         </div>
 
@@ -555,6 +585,10 @@ export default async function AdminPage({
 
         {activeTab === "password-resets" && (
           <AdminPasswordResets />
+        )}
+
+        {activeTab === "audit" && (
+          <AdminAuditLog />
         )}
 
         {activeTab === "companies" && (

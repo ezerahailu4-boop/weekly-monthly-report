@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
+import { createNotification } from "@/lib/activity";
 
 export async function GET(
   _request: Request,
@@ -127,6 +128,21 @@ export async function PATCH(
       WHERE p.id = ${id}
       LIMIT 1;
     `;
+
+    if (isReviewAction && String(curr.user_id) !== user.id) {
+      await createNotification({
+        userId: String(curr.user_id),
+        title:
+          nextStatus === "approved"
+            ? "Action Plan Approved"
+            : nextStatus === "revision_requested"
+            ? "Action Plan Needs Revision"
+            : "Action Plan Reviewed",
+        message: `${user.full_name || "Management"} updated "${String(curr.title)}" (${nextStatus.replace("_", " ")}).`,
+        href: `/plans/${id}`,
+        kind: nextStatus === "revision_requested" ? "warning" : "success",
+      }).catch(() => {});
+    }
 
     return NextResponse.json({ success: true, plan: updated[0] });
   } catch (err: unknown) {

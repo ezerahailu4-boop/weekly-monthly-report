@@ -3,7 +3,14 @@ import { statusColorsFor, roleColorsFor } from "../statusColors";
 import type { StatusVariant, RoleVariant } from "../statusColors";
 
 describe("statusColorsFor", () => {
-  const variants: StatusVariant[] = ["draft", "submitted", "reviewed", "overdue", "warning"];
+  const variants: StatusVariant[] = [
+    "draft",
+    "submitted",
+    "revision_requested",
+    "reviewed",
+    "overdue",
+    "warning",
+  ];
 
   it("returns light and dark color defs for every variant", () => {
     for (const v of variants) {

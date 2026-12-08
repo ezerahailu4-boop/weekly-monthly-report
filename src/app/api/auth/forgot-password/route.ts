@@ -1,9 +1,21 @@
 import { NextResponse } from "next/server";
 import { createPasswordResetRequest } from "@/lib/passwordReset";
+import { rateLimitDb } from "@/lib/rateLimit";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
+  const limit = await rateLimitDb(request, {
+    max: 5,
+    windowMs: 60_000,
+    scope: "forgot-password-route",
+  });
+  if (!limit.success) {
+    return NextResponse.json(
+      { error: "Too many reset requests. Please try again in a minute." },
+      { status: 429, headers: { "Retry-After": "60" } }
+    );
+  }
   try {
     const body = await request.json();
     const email = (body.email || "").trim();

@@ -35,18 +35,18 @@ export default async function EditReportPage({
 
   const row = rows[0];
 
-  // Only the creator, admin, or super_admin can edit
+  // Only the creator, same-company admin, or super_admin can edit
   const isAuthorized =
     user.id === row.user_id ||
-    user.role === "admin" ||
-    user.role === "super_admin";
+    user.role === "super_admin" ||
+    (user.role === "admin" && row.company_id === user.company_id);
   if (!isAuthorized) {
     redirect("/dashboard");
   }
 
   let lateBanner: { periodLabel: string; remainingLabel: string; expiresLabel: string } | null = null;
 
-  if (user.role === "employee") {
+  if (user.role === "employee" && row.status !== "revision_requested") {
     const windowStatus = await getReportingWindowStatus();
     const access = await getUserSubmissionAccess(
       user.id,

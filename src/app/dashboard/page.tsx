@@ -45,11 +45,6 @@ import {
 } from "@/components/Icons";
 import type { ReportRow } from "@/types/report";
 
-const SHORT_MONTHS = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-] as const;
-
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage({
@@ -194,8 +189,6 @@ export default async function DashboardPage({
     overdueDirectivesRows,
     slaBreachesRows,
     kpiCountsRows,
-    boardTaskRows,
-    boardPlanRows,
   ] = await Promise.all([
     getPortalSettings(),
     sql`
@@ -239,17 +232,6 @@ export default async function DashboardPage({
         (SELECT COUNT(*) FROM tasks)::int AS total_tasks,
         (SELECT COUNT(*) FROM tasks WHERE status = 'completed')::int AS completed_tasks;
     `,
-    isPrivileged ? sql`
-      SELECT t.id, t.title, t.description, t.status,
-             to_char(t.due_date, 'YYYY-MM-DD') as due_date,
-             t.completion_note, u.full_name as assignee_name
-      FROM tasks t LEFT JOIN users u ON u.id = t.assigned_to
-      ORDER BY t.created_at DESC LIMIT 60;
-    ` : Promise.resolve([]),
-    isPrivileged ? sql`
-      SELECT id, reference_code, title, department, status, summary, objectives
-      FROM action_plans ORDER BY created_at DESC LIMIT 60;
-    ` : Promise.resolve([]),
   ]);
 
   const activePersonalWarnings = (
@@ -325,18 +307,6 @@ export default async function DashboardPage({
   const totalCount = reportList.length;
   const pendingReviewCount = reportList.filter((r) => r.status === "submitted").length;
   const reviewedCount = reportList.filter((r) => r.status === "reviewed").length;
-
-  // Monthly trend (last 6 months)
-  const now = new Date();
-  const monthlyTrend = Array.from({ length: 6 }, (_, i) => {
-    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (5 - i), 1));
-    const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
-    const count = reportList.filter((r) => {
-      const rd = new Date(r.created_at);
-      return rd.getUTCFullYear() === d.getUTCFullYear() && rd.getUTCMonth() === d.getUTCMonth();
-    }).length;
-    return { month: `${SHORT_MONTHS[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(-2)}`, count };
-  });
 
   // Department compliance
   const deptMap = new Map<string, { total: number; submitted: number }>();

@@ -2,6 +2,7 @@ import { randomBytes } from "crypto";
 import { sql } from "@/lib/db";
 import { getCompanySettingsForUser, getPortalSettings } from "@/lib/portalSettings";
 import { sendTelegramMessage } from "@/lib/telegram";
+import { createNotification } from "@/lib/activity";
 
 /**
  * Generate a cryptographically secure reset token.
@@ -451,21 +452,35 @@ async function notifyAdminsOfResetRequest(input: {
   const settings = input.userId
     ? await getCompanySettingsForUser(input.userId)
     : await getPortalSettings();
-  if (!settings.telegram_bot_token) return;
 
-  const admins = settings.company_id
+  const allAdmins = settings.company_id
     ? await sql`
         SELECT id, full_name, email, telegram_chat_id FROM users
-        WHERE telegram_chat_id IS NOT NULL
-          AND (role = 'super_admin' OR (role = 'admin' AND company_id = ${settings.company_id}));
+        WHERE role = 'super_admin' OR (role = 'admin' AND company_id = ${settings.company_id});
       `
     : await sql`
         SELECT id, full_name, email, telegram_chat_id FROM users
-        WHERE role IN ('admin', 'super_admin') AND telegram_chat_id IS NOT NULL;
+        WHERE role IN ('admin', 'super_admin');
       `;
-  if (admins.length === 0) return;
+  if (allAdmins.length === 0) return;
 
   const existsLabel = input.emailExists ? "registered user" : "unrecognized email";
+
+  await Promise.allSettled(
+    allAdmins.map((a: Record<string, string>) =>
+      createNotification({
+        userId: String(a.id),
+        title: "Password Reset Request",
+        message: `${input.email} (${existsLabel}) requested a password reset.`,
+        href: "/admin?tab=password-resets",
+        kind: "warning",
+      })
+    )
+  );
+
+  const telegramAdmins = allAdmins.filter((a: Record<string, string>) => Boolean(a.telegram_chat_id));
+  if (!settings.telegram_bot_token || telegramAdmins.length === 0) return;
+
   const resetUrl = `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/admin?tab=password-resets`;
 
   const text =
@@ -476,7 +491,7 @@ async function notifyAdminsOfResetRequest(input: {
     `Review and approve/reject in the admin console:\n${resetUrl}`;
 
   await Promise.all(
-    admins.map((a: Record<string, string>) =>
+    telegramAdmins.map((a: Record<string, string>) =>
       sendTelegramMessage({
         botToken: settings.telegram_bot_token!,
         chatId: a.telegram_chat_id,

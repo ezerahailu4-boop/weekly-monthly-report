@@ -3,15 +3,21 @@ import { getCurrentUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 
 const MAX_BYTES = 5 * 1024 * 1024; // 5 MB limit for serverless DB storage
-const ALLOWED_MIME_PREFIXES = [
+const ALLOWED_MIME_EXACT = new Set([
   "application/pdf",
   "application/msword",
-  "application/vnd.openxmlformats-officedocument.",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
   "application/vnd.ms-excel",
   "text/csv",
   "text/plain",
-  "image/",
-];
+  "image/png",
+  "image/jpeg",
+  "image/jpg",
+  "image/webp",
+  "image/gif",
+]);
 
 export async function POST(request: Request) {
   const user = await getCurrentUser();
@@ -38,15 +44,13 @@ export async function POST(request: Request) {
       );
     }
 
-    const mimeType = file.type || "application/octet-stream";
-    const allowed = ALLOWED_MIME_PREFIXES.some((prefix) =>
-      mimeType.startsWith(prefix)
-    );
+    const mimeType = (file.type || "application/octet-stream").toLowerCase();
+    const allowed = ALLOWED_MIME_EXACT.has(mimeType);
     if (!allowed) {
       return NextResponse.json(
         {
           error:
-            "Unsupported file type. Allowed: PDF, Word (.docx), Excel (.xlsx), CSV, TXT, or images.",
+            "Unsupported file type. Allowed: PDF, Word (.docx), Excel (.xlsx), CSV, TXT, or raster images (PNG, JPEG, WebP, GIF).",
         },
         { status: 400 }
       );

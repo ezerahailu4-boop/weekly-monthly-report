@@ -80,8 +80,10 @@ export function ReportActionButtons({
           Back
         </Link>
 
-        {/* 1. Employee: Send/Submit Draft to Management */}
-        {isOwner && status === "draft" && !windowLocked && (
+        {/* 1. Employee: Send/Submit Draft or Revision to Management */}
+        {isOwner &&
+          (status === "draft" || status === "revision_requested") &&
+          (!windowLocked || status === "revision_requested") && (
           <button
             type="button"
             disabled={updating}
@@ -89,7 +91,11 @@ export function ReportActionButtons({
             className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 font-semibold text-white shadow-xs hover:bg-emerald-700 transition-all disabled:opacity-50"
           >
             <IconSend size={13} />
-            {updating ? "Sending..." : "Submit to Management"}
+            {updating
+              ? "Sending..."
+              : status === "revision_requested"
+              ? "Resubmit to Management"
+              : "Submit to Management"}
           </button>
         )}
 
@@ -117,8 +123,8 @@ export function ReportActionButtons({
           </button>
         )}
 
-        {/* 3. Edit Report (Owner or Admin, when window is open or privileged) */}
-        {(isAdmin || (isOwner && !windowLocked)) && (
+        {/* 3. Edit Report (Owner when window open or revisions requested, or Admin) */}
+        {(isAdmin || (isOwner && (!windowLocked || status === "revision_requested"))) && (
           <Link
             href={`/reports/${reportId}/edit`}
             className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 font-semibold text-foreground hover:bg-muted shadow-2xs transition-colors"
@@ -207,7 +213,7 @@ export function ReportActionButtons({
                       alert("Add feedback so the author knows what to revise.");
                       return;
                     }
-                    handleStatusChange("draft", reviewNotes.trim());
+                    handleStatusChange("revision_requested", reviewNotes.trim());
                   }}
                   className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 disabled:opacity-50 transition-colors"
                 >

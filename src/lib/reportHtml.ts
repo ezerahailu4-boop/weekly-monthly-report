@@ -28,6 +28,23 @@ const baseStyles = `
   .review-box p { color: #765510; }
 `;
 
+function renderLateAuditNoticeHtml(report: ReportRow): string {
+  if (!report.is_late) return "";
+  const ts = report.submitted_at
+    ? new Intl.DateTimeFormat("en-US", {
+        timeZone: "Africa/Addis_Ababa",
+        dateStyle: "medium",
+        timeStyle: "short",
+      }).format(new Date(report.submitted_at)) + " EAT"
+    : "Recorded in Portal";
+  return `
+    <div style="margin: 12px 0 18px; border: 1.5px solid #e11d48; background: #fff1f2; color: #881337; padding: 10px 14px; border-radius: 6px; font-size: 11.5px;">
+      <strong>LATE SUBMISSION — MISSED REPORTING DEADLINE</strong><br/>
+      Submitted on <strong>${esc(ts)}</strong>${report.late_period_label ? ` for missed period <strong>${esc(report.late_period_label)}</strong>` : ""} via 48-hour post-warning grace window.
+    </div>
+  `;
+}
+
 function renderExecutiveReviewBlock(report: ReportRow): string {
   if (report.status !== "reviewed" && !report.review_notes) return "";
 
@@ -54,6 +71,7 @@ export async function renderWeeklyHtml(report: ReportRow, letterhead?: Letterhea
     documentSubtitle: `${d.reportingWeekFrom || report.period_start} to ${d.reportingWeekTo || report.period_end} · ${report.author_department || "Division"}`,
     referenceCode: refCode,
   })}
+  ${renderLateAuditNoticeHtml(report)}
 
   <h2>1. Reporting Information</h2>
   <p><strong>Reporting week:</strong> From ${esc(d.reportingWeekFrom || report.period_start)} to ${esc(d.reportingWeekTo || report.period_end)}</p>
@@ -113,6 +131,7 @@ export async function renderMonthlyHtml(report: ReportRow, letterhead?: Letterhe
     documentSubtitle: `${report.period_start} to ${report.period_end} · ${report.author_department || "Division"}`,
     referenceCode: refCode,
   })}
+  ${renderLateAuditNoticeHtml(report)}
 
   <h2>1. Status of Management Directions Given in the last reporting section</h2>
   <p>${nl2br(d.statusOfDirections)}</p>

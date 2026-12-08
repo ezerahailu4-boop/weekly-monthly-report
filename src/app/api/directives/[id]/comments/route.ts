@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { getPortalSettings } from "@/lib/portalSettings";
+import { createNotification } from "@/lib/activity";
 import type { FileAttachmentMeta } from "@/types/directive";
 
 export async function GET(
@@ -69,7 +70,7 @@ export async function POST(
     }
 
     const dirRows = await sql`
-      SELECT id, sla_days, status
+      SELECT id, title, sla_days, status, created_by
       FROM directives
       WHERE id = ${id}
       LIMIT 1;
@@ -131,6 +132,28 @@ export async function POST(
     `;
 
     const row = inserted[0];
+    const participantRows = await sql`
+      SELECT DISTINCT assigned_to AS uid FROM tasks WHERE directive_id = ${id}
+      UNION
+      SELECT created_by AS uid FROM directives WHERE id = ${id} AND created_by IS NOT NULL;
+    `;
+    const notifyIds = participantRows
+      .map((r) => String(r.uid))
+      .filter((uid) => uid && uid !== user.id);
+    if (notifyIds.length > 0) {
+      await Promise.allSettled(
+        notifyIds.map((uid) =>
+          createNotification({
+            userId: uid,
+            title: "New Directive Comment",
+            message: `${user.full_name || user.email} commented on directive "${String(dirRows[0].title || "Directive")}".`,
+            href: `/directives/${id}`,
+            kind: requiresResponse ? "warning" : "info",
+          })
+        )
+      );
+    }
+
     return NextResponse.json({
       success: true,
       comment: {

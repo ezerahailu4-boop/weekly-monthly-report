@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { deliverWarningTelegram, getWarningById } from "@/lib/warnings";
-import { recordActivity } from "@/lib/activity";
+import { recordActivity, createNotification } from "@/lib/activity";
 import { computeGraceExpiry } from "@/lib/lateGrace";
 
 export async function GET(
@@ -92,6 +92,23 @@ export async function PATCH(
           graceExpiresAt: graceExpiresIso,
         },
       });
+
+      const adminsToNotify = await sql`
+        SELECT id FROM users
+        WHERE id <> ${user.id}
+          AND (role = 'super_admin' OR (role = 'admin' AND company_id = ${warning.employee_company_id}));
+      `;
+      await Promise.allSettled(
+        adminsToNotify.map((adm) =>
+          createNotification({
+            userId: String(adm.id),
+            title: "Warning Acknowledged (48h Grace Active)",
+            message: `${warning.employee_name || "Employee"} acknowledged ${warning.period_label} warning and unlocked a 48h late report window.`,
+            href: `/warnings/${id}`,
+            kind: "info",
+          })
+        )
+      );
 
       const updated = await getWarningById(id);
       return NextResponse.json({ success: true, warning: updated });

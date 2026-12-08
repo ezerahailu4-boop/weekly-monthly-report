@@ -38,12 +38,22 @@ export async function GET(
   }
   const buffer = Buffer.from(String(file.content_base64), "base64");
   const safeName = String(file.file_name || "document").replace(/"/g, "");
+  const mimeType = String(file.mime_type || "application/octet-stream").toLowerCase();
+  const safeInline =
+    mimeType === "application/pdf" ||
+    mimeType === "image/png" ||
+    mimeType === "image/jpeg" ||
+    mimeType === "image/webp" ||
+    mimeType === "image/gif";
+  const disposition = safeInline ? "inline" : "attachment";
 
   return new NextResponse(new Uint8Array(buffer), {
     status: 200,
     headers: {
-      "Content-Type": String(file.mime_type || "application/octet-stream"),
-      "Content-Disposition": `inline; filename="${safeName}"`,
+      "Content-Type": mimeType,
+      "Content-Disposition": `${disposition}; filename="${safeName}"`,
+      "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": "sandbox",
       "Cache-Control": "private, max-age=3600",
     },
   });

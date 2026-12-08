@@ -1,6 +1,6 @@
 import { statusColorsFor } from "@/lib/statusColors";
 
-type StatusKey = "draft" | "submitted" | "reviewed" | "overdue" | "warning";
+type StatusKey = "draft" | "submitted" | "revision_requested" | "reviewed" | "overdue" | "warning";
 
 export function StatusBadge({
   status,
@@ -10,7 +10,14 @@ export function StatusBadge({
   size?: "sm" | "md";
 }) {
   const norm = (status || "draft").toLowerCase();
-  const key = (["draft", "submitted", "reviewed", "overdue", "warning"] as const).includes(
+  const key = ([
+    "draft",
+    "submitted",
+    "revision_requested",
+    "reviewed",
+    "overdue",
+    "warning",
+  ] as const).includes(
     norm as StatusKey
   )
     ? (norm as StatusKey)
@@ -20,6 +27,7 @@ export function StatusBadge({
     {
       draft: "Draft",
       submitted: "Submitted",
+      revision_requested: "Revision Needed",
       reviewed: "Reviewed",
       overdue: "Overdue",
       warning: "Warning",

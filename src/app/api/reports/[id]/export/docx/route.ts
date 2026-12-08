@@ -64,6 +64,29 @@ function table(headerCells: string[], rows: string[][]) {
   });
 }
 
+function lateNoticeParagraphs(report: ReportRow): Paragraph[] {
+  if (!report.is_late) return [];
+  const ts = report.submitted_at
+    ? new Intl.DateTimeFormat("en-US", {
+        timeZone: "Africa/Addis_Ababa",
+        dateStyle: "medium",
+        timeStyle: "short",
+      }).format(new Date(report.submitted_at)) + " EAT"
+    : "Recorded in Portal";
+  return [
+    new Paragraph({
+      spacing: { before: 80, after: 120 },
+      children: [
+        new TextRun({
+          text: `LATE SUBMISSION (MISSED DEADLINE): Submitted ${ts}${report.late_period_label ? ` for ${report.late_period_label}` : ""} via 48-hour post-warning grace window.`,
+          bold: true,
+          color: "9F1239",
+        }),
+      ],
+    }),
+  ];
+}
+
 function buildWeeklyDoc(report: ReportRow, letterhead: LetterheadConfig) {
   const d = report.data as WeeklyReportData;
   const refCode = `${letterhead.referencePrefix || "YH-DFC"}-WK-${report.period_start.replace(/-/g, "")}`;
@@ -74,6 +97,7 @@ function buildWeeklyDoc(report: ReportRow, letterhead: LetterheadConfig) {
       documentSubtitle: `${report.period_start} to ${report.period_end} · ${report.author_department || "Division"}`,
       referenceCode: refCode,
     }),
+    ...lateNoticeParagraphs(report),
 
     heading("1. Reporting Information"),
     body(`Reporting week: From ${d.reportingWeekFrom || report.period_start} to ${d.reportingWeekTo || report.period_end}`),
@@ -135,6 +159,7 @@ function buildMonthlyDoc(report: ReportRow, letterhead: LetterheadConfig) {
       documentSubtitle: `${report.period_start} to ${report.period_end} · ${report.author_department || "Division"}`,
       referenceCode: refCode,
     }),
+    ...lateNoticeParagraphs(report),
 
     heading("1. Status of Management Directions Given in the last reporting section"),
     body(d.statusOfDirections),

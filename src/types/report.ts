@@ -94,7 +94,7 @@ export const emptyMonthlyReport = (): MonthlyReportData => ({
 
 export type ReportType = "weekly" | "monthly";
 
-export type ReportStatus = "draft" | "submitted" | "reviewed";
+export type ReportStatus = "draft" | "submitted" | "revision_requested" | "reviewed";
 
 export interface ReportRow {
   id: string;

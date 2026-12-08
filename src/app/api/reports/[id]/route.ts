@@ -45,7 +45,8 @@ export async function PUT(
   }
 
   let graceAccess: SubmissionAccessStatus | null = null;
-  if (user.role === "employee") {
+  const isRevisionResubmit = report.status === "revision_requested";
+  if (user.role === "employee" && !isRevisionResubmit) {
     const windowStatus = await getReportingWindowStatus();
     graceAccess = await getUserSubmissionAccess(
       user.id,
@@ -73,16 +74,16 @@ export async function PUT(
     const { period_start, period_end, status, data, review_notes } = body;
     if (
       status !== undefined &&
-      !["draft", "submitted", "reviewed"].includes(status)
+      !["draft", "submitted", "revision_requested", "reviewed"].includes(status)
     ) {
       return NextResponse.json(
         { error: "Invalid report status." },
         { status: 400 }
       );
     }
-    if (!isPrivileged && status === "reviewed") {
+    if (!isPrivileged && (status === "reviewed" || status === "revision_requested")) {
       return NextResponse.json(
-        { error: "Only management can approve reports." },
+        { error: "Only management can approve or request revisions on reports." },
         { status: 403 }
       );
     }
@@ -119,7 +120,8 @@ export async function PUT(
 
     // Determine reviewed metadata
     const isMarkingReviewed = status === "reviewed";
-    const isReopening = status === "submitted" || status === "draft";
+    const isReopening =
+      status === "submitted" || status === "draft" || status === "revision_requested";
     const nextReviewedBy = isMarkingReviewed
       ? user.id
       : isReopening
@@ -178,7 +180,7 @@ export async function PUT(
       `;
     }
 
-    if (status === "reviewed" || status === "draft") {
+    if (status === "reviewed" || status === "revision_requested" || (isPrivileged && status === "draft")) {
       const approved = status === "reviewed";
       await recordActivity({
         actorId: user.id,

@@ -2,13 +2,21 @@ import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { getCompanySettingsForUser, getPortalSettings } from "@/lib/portalSettings";
 import { processTelegramStartMessage } from "@/lib/telegram";
+import { safeTimingCompare } from "@/lib/safeCompare";
 
 export async function POST(request: Request) {
   try {
-    const secretEnv = process.env.TELEGRAM_WEBHOOK_SECRET;
+    const secretEnv = process.env.TELEGRAM_WEBHOOK_SECRET?.trim();
+    if (!secretEnv && process.env.NODE_ENV === "production") {
+      return NextResponse.json(
+        { error: "Telegram webhook secret is not configured." },
+        { status: 503 }
+      );
+    }
+
     if (secretEnv) {
-      const headerSecret = request.headers.get("x-telegram-bot-api-secret-token");
-      if (headerSecret !== secretEnv) {
+      const headerSecret = request.headers.get("x-telegram-bot-api-secret-token") || "";
+      if (!safeTimingCompare(headerSecret, secretEnv)) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
       }
     }
@@ -49,4 +57,3 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true });
   }
 }
-

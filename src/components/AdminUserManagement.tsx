@@ -30,6 +30,9 @@ export interface TeamMember {
   company_id?: string | null;
   company_name?: string | null;
   company_logo_url?: string | null;
+  excused_from?: string | null;
+  excused_until?: string | null;
+  excused_reason?: string | null;
 }
 
 export interface CompanyOption {
@@ -93,6 +96,9 @@ export function AdminUserManagement({
   const [editRole, setEditRole] = useState<"employee" | "admin" | "super_admin">("employee");
   const [editChatId, setEditChatId] = useState("");
   const [editNewPassword, setEditNewPassword] = useState("");
+  const [editExcusedFrom, setEditExcusedFrom] = useState("");
+  const [editExcusedUntil, setEditExcusedUntil] = useState("");
+  const [editExcusedReason, setEditExcusedReason] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
   const [resetCredentials, setResetCredentials] = useState<{
@@ -184,6 +190,9 @@ export function AdminUserManagement({
     setEditRole(member.role);
     setEditChatId(member.telegram_chat_id || "");
     setEditNewPassword(prefillPassword ? generatePasswordString() : "");
+    setEditExcusedFrom(member.excused_from || "");
+    setEditExcusedUntil(member.excused_until || "");
+    setEditExcusedReason(member.excused_reason || "");
     setEditError(null);
   }
 
@@ -211,6 +220,9 @@ export function AdminUserManagement({
           role: editRole,
           telegram_chat_id: editChatId.trim(),
           new_password: nextPassword || undefined,
+          excused_from: editExcusedFrom.trim() || null,
+          excused_until: editExcusedUntil.trim() || null,
+          excused_reason: editExcusedReason.trim() || null,
         }),
       });
       const data = await res.json();
@@ -532,6 +544,14 @@ export function AdminUserManagement({
                             {member.full_name || "Unnamed"}
                           </p>
                           <p className="text-[11px] text-muted-foreground">{member.email}</p>
+                          {member.excused_from && member.excused_until && (
+                            <span
+                              title={member.excused_reason || "Approved leave / excused from deadlines"}
+                              className="mt-1 inline-flex items-center gap-1 rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-semibold text-sky-700 dark:text-sky-300"
+                            >
+                              Excused: {member.excused_from} → {member.excused_until}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </td>
@@ -943,6 +963,57 @@ export function AdminUserManagement({
                   onChange={(e) => setEditChatId(e.target.value)}
                   className="w-full rounded-lg border border-border bg-card px-3 py-2 font-mono text-xs text-foreground placeholder:text-muted-foreground/60 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
                 />
+              </div>
+
+              <div className="rounded-lg border border-sky-500/30 bg-sky-500/5 p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-semibold text-foreground">
+                    Approved Leave / Excused Absence (Optional)
+                  </label>
+                  {(editExcusedFrom || editExcusedUntil) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditExcusedFrom("");
+                        setEditExcusedUntil("");
+                        setEditExcusedReason("");
+                      }}
+                      className="text-[11px] font-semibold text-sky-700 dark:text-sky-300 hover:underline"
+                    >
+                      Clear Leave
+                    </button>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <span className="block text-[10px] text-muted-foreground mb-1">From</span>
+                    <input
+                      type="date"
+                      value={editExcusedFrom}
+                      onChange={(e) => setEditExcusedFrom(e.target.value)}
+                      className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs text-foreground"
+                    />
+                  </div>
+                  <div>
+                    <span className="block text-[10px] text-muted-foreground mb-1">Until</span>
+                    <input
+                      type="date"
+                      value={editExcusedUntil}
+                      onChange={(e) => setEditExcusedUntil(e.target.value)}
+                      className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs text-foreground"
+                    />
+                  </div>
+                </div>
+                <input
+                  type="text"
+                  placeholder="Reason (e.g. Annual Leave, Medical, Official Travel)"
+                  value={editExcusedReason}
+                  onChange={(e) => setEditExcusedReason(e.target.value)}
+                  className="w-full rounded-lg border border-border bg-card px-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground/60"
+                />
+                <p className="text-[10px] text-muted-foreground">
+                  While on excused leave, automatic overdue alerts &amp; warnings are paused for overlapping periods.
+                </p>
               </div>
 
               <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 space-y-2">
