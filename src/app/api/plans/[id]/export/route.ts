@@ -22,6 +22,7 @@ import {
   renderOfficialFooterHtml,
   renderOfficialLetterheadHtml,
 } from "@/lib/officialLetterhead";
+import { objectivesToGroups } from "@/lib/planGroups";
 import type { ActionPlanObjective } from "@/types/plan";
 
 function esc(s: string | undefined | null) {
@@ -79,6 +80,7 @@ export async function GET(
   }
 
   const objectives: ActionPlanObjective[] = Array.isArray(p.objectives) ? p.objectives : [];
+  const planGroups = objectives.length > 0 ? objectivesToGroups(objectives) : [];
   const refCode = String(p.reference_code);
   const safeSlug = refCode.toLowerCase().replace(/[^a-z0-9-]+/g, "-");
 
@@ -138,17 +140,17 @@ export async function GET(
           ]
         : []),
       new Paragraph({
-        text: `Planning Format (${objectives.length} activities)`,
+        text: `Planning Format (${planGroups.length} ${planGroups.length === 1 ? "objective" : "objectives"}, ${objectives.length} activities)`,
         heading: HeadingLevel.HEADING_2,
         spacing: { before: 220, after: 80 },
       }),
-      ...(objectives.length > 0
-        ? [
+      ...(planGroups.length > 0
+        ? planGroups.flatMap((group, gIdx) => [
             new Table({
               width: { size: 100, type: WidthType.PERCENTAGE },
               rows: [
-                new TableRow({ children: [cell("Objective 1", true), cell(objectives[0].objectiveName || "—")] }),
-                new TableRow({ children: [cell("Goal 1", true), cell(objectives[0].goalName || "—")] }),
+                new TableRow({ children: [cell(`Objective ${gIdx + 1}`, true), cell(group.objectiveName || "—")] }),
+                new TableRow({ children: [cell(`Goal ${gIdx + 1}`, true), cell(group.goalName || "—")] }),
               ],
             }),
             new Table({
@@ -162,10 +164,11 @@ export async function GET(
                     cell("Base line", true),
                     cell("Key Performance Indicator (KPI)", true),
                     cell("Target", true),
+                    cell("Owner", true),
                     cell("Progress", true),
                   ],
                 }),
-                ...objectives.map(
+                ...group.rows.map(
                   (o, idx) =>
                     new TableRow({
                       children: [
@@ -174,13 +177,14 @@ export async function GET(
                         cell(o.baseline || "—"),
                         cell(o.kpi || "—"),
                         cell(o.target || o.targetDate || "—"),
+                        cell(o.owner || "—"),
                         cell(`${o.progress ?? 0}% (${(o.status || "not_started").replace("_", " ")})`),
                       ],
                     })
                 ),
               ],
             }),
-          ]
+          ])
         : [new Paragraph({ text: "Plan submitted via attached document." })]),
       ...(p.review_notes
         ? [
@@ -222,18 +226,27 @@ export async function GET(
     ${p.summary ? `<h2>Plan Overview</h2><p>${esc(String(p.summary))}</p>` : ""}
     <h2>Planning Format</h2>
     ${
-      objectives.length === 0
+      planGroups.length === 0
         ? "<p>Action plan submitted via uploaded document attachment.</p>"
-        : `<p><strong>Objective 1:</strong> ${esc(objectives[0].objectiveName || "—")}<br><strong>Goal 1:</strong> ${esc(objectives[0].goalName || "—")}</p><table><thead><tr><th>S.No.</th><th>Objectives / Goals / Planned Activities</th><th>Base line</th><th>Key performance indicators (KPI)</th><th>Target</th><th>Progress</th></tr></thead><tbody>${objectives
+        : planGroups
             .map(
-              (o, i) =>
-                `<tr><td>${i + 1}</td><td>${esc(o.activity)}</td><td>${esc(o.baseline || "")}</td><td>${esc(
-                  o.kpi
-                )}</td><td>${esc(o.target || o.targetDate || "")}</td><td>${
-                  o.progress ?? 0
-                }%</td></tr>`
+              (group, gIdx) =>
+                `<div style="margin-bottom:16px;"><p><strong>Objective ${gIdx + 1}:</strong> ${esc(
+                  group.objectiveName || "—"
+                )}<br><strong>Goal ${gIdx + 1}:</strong> ${esc(
+                  group.goalName || "—"
+                )}</p><table><thead><tr><th>S.No.</th><th>Planned Activities</th><th>Base line</th><th>Key performance indicators (KPI)</th><th>Target</th><th>Owner</th><th>Progress</th></tr></thead><tbody>${group.rows
+                  .map(
+                    (o, i) =>
+                      `<tr><td>${i + 1}</td><td>${esc(o.activity)}</td><td>${esc(
+                        o.baseline || ""
+                      )}</td><td>${esc(o.kpi)}</td><td>${esc(
+                        o.target || o.targetDate || ""
+                      )}</td><td>${esc(o.owner || "")}</td><td>${o.progress ?? 0}%</td></tr>`
+                  )
+                  .join("")}</tbody></table></div>`
             )
-            .join("")}</tbody></table>`
+            .join("")
     }
     ${
       p.review_notes

@@ -32,7 +32,7 @@ export default async function PlanDetailPage({
            to_char(p.period_end, 'YYYY-MM-DD') as period_end,
            p.entry_mode, p.objectives, p.summary, p.attachments, p.status,
            p.review_notes, p.reviewed_by, p.reviewed_at, p.created_at, p.updated_at,
-           u.full_name as author_name, u.email as author_email,
+           u.full_name as author_name, u.email as author_email, u.company_id as author_company_id,
            rev.full_name as reviewer_name,
            d.reference_code as directive_ref, d.title as directive_title
     FROM action_plans p
@@ -45,7 +45,9 @@ export default async function PlanDetailPage({
 
   if (rows.length === 0) notFound();
   const p = rows[0];
-  const isPrivileged = user.role === "admin" || user.role === "super_admin";
+  const isPrivileged =
+    user.role === "super_admin" ||
+    (user.role === "admin" && p.author_company_id === user.company_id);
   const isOwner = p.user_id === user.id;
   if (!isPrivileged && !isOwner) notFound();
 
