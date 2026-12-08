@@ -135,35 +135,6 @@ export function PlanWorkspace({
     setAttachments([]);
   }
 
-  function loadDemoPlan() {
-    setEntryMode("form");
-    setTitle("Quarterly Service Reliability & Cost Optimization Plan");
-    setDepartment(defaultDepartment || "Operations & Logistics");
-    setPeriodStart(todayYmd);
-    setPeriodEnd(todayYmd);
-    setSummary("Improve service reliability and cost discipline across fleet maintenance, incident SLA resolution, and preventive spare-parts planning.");
-    setModalError(null);
-    setGroups([
-      createEmptyPlanGroup({
-        objectiveName: "Improve operational service reliability and fleet availability.",
-        goalName: "Achieve at least 95% on-schedule maintenance and resolve 90% of incidents within SLA.",
-        rows: [
-          { ...emptyActionPlanObjective(), activity: "Complete preventive maintenance checks across active fleet", baseline: "78% on-time", kpi: "% of scheduled checks completed on time", target: "95%", owner: "Fleet Lead", targetDate: todayYmd, progress: 35, status: "in_progress" },
-          { ...emptyActionPlanObjective(), activity: "Resolve dispatch & workshop service incidents within 24h SLA", baseline: "72% within SLA", kpi: "SLA resolution rate", target: "90%", owner: "Service Desk", targetDate: todayYmd, progress: 0, status: "not_started" },
-        ],
-      }),
-      createEmptyPlanGroup({
-        objectiveName: "Reduce unplanned fuel and spare-parts expenditure.",
-        goalName: "Cut emergency procurement spend by 15% over the planning period.",
-        rows: [
-          { ...emptyActionPlanObjective(), activity: "Establish minimum reorder buffer for top 20 wear parts", baseline: "Ad-hoc ordering", kpi: "Stockout incidents per month", target: "0 stockouts", owner: "Procurement", targetDate: todayYmd, progress: 0, status: "not_started" },
-          { ...emptyActionPlanObjective(), activity: "Audit weekly fuel log variance by route", baseline: "4% variance", kpi: "Fuel variance %", target: "< 1.5%", owner: "Operations Control", targetDate: todayYmd, progress: 0, status: "not_started" },
-        ],
-      }),
-    ]);
-    setAttachments([]);
-  }
-
   function addGroup() {
     setGroups((prev) => [...prev, createEmptyPlanGroup({ rowCount: 2 })]);
   }
@@ -542,8 +513,7 @@ export function PlanWorkspace({
                   </p>
                 </div>
               </div>
-                <button type="button" onClick={loadDemoPlan} className="mr-auto inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted"><IconFileText size={14} />Load demo</button>
-                <button
+              <button
                 type="button"
                 onClick={resetModal}
                 className="rounded-md p-1 text-muted-foreground hover:bg-muted cursor-pointer"
