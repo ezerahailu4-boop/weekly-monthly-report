@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
-import { adminReviewResetRequest, listResetRequests } from "@/lib/passwordReset";
-import { getCurrentUser } from "@/lib/auth";
+import {
+  adminReviewResetRequest,
+  fulfillResetRequest,
+  listResetRequests,
+  notifyUserPasswordReset,
+} from "@/lib/passwordReset";
+import { getCurrentUser, hashPassword } from "@/lib/auth";
+import { auditLog } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -39,14 +45,63 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const { requestId, action, notes } = body;
+    const { requestId, action, notes, newPassword } = body;
 
-    if (!requestId || !action || !["approve", "reject"].includes(action)) {
+    if (!requestId || !action || !["approve", "reject", "fulfill"].includes(action)) {
       return NextResponse.json(
-        { error: "requestId and action (approve|reject) are required." },
+        { error: "requestId and action (approve|reject|fulfill) are required." },
         { status: 400 }
       );
     }
+
+    if (action === "fulfill") {
+      const trimmedPassword = typeof newPassword === "string" ? newPassword.trim() : "";
+      if (trimmedPassword.length < 8) {
+        return NextResponse.json(
+          { error: "New password must be at least 8 characters long." },
+          { status: 400 }
+        );
+      }
+
+      const newPasswordHash = await hashPassword(trimmedPassword);
+      const fulfilled = await fulfillResetRequest({
+        requestId: String(requestId),
+        newPasswordHash,
+        adminId: user.id,
+        adminNotes:
+          typeof notes === "string" && notes.trim()
+            ? notes.trim()
+            : "Password set directly by administrator from Reset Requests.",
+        companyId: user.role === "admin" ? user.company_id : null,
+        actorRole: user.role,
+      });
+
+      await Promise.allSettled([
+        auditLog({
+          actorId: user.id,
+          actorEmail: user.email,
+          actorRole: user.role,
+          action: "password.change",
+          resourceType: "user",
+          resourceId: fulfilled.userId,
+          description: `Administrator fulfilled reset request for ${fulfilled.email}`,
+        }),
+        notifyUserPasswordReset({
+          userId: fulfilled.userId,
+          email: fulfilled.email,
+        }),
+      ]);
+
+      return NextResponse.json({
+        success: true,
+        status: "fulfilled",
+        email: fulfilled.email,
+        message: "Password updated and old sessions revoked.",
+      });
+    }
+
+    const portalOrigin =
+      process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
 
     const result = await adminReviewResetRequest({
       requestId,
@@ -54,12 +109,17 @@ export async function POST(request: Request) {
       action: action as "approve" | "reject",
       notes: notes ?? null,
       companyId: user.role === "admin" ? user.company_id : null,
+      actorRole: user.role,
+      portalOrigin,
     });
 
+    // Clear unused variable placeholder removed
     return NextResponse.json({
       success: true,
       status: result.status,
       email: result.email,
+      resetPath: result.resetPath,
+      telegramSent: result.telegramSent,
       message: `Reset request ${action}d.`,
     });
   } catch (err: unknown) {

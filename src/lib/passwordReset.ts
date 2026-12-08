@@ -64,8 +64,29 @@ export async function createPasswordResetRequest(input: {
   return { requestId, token, emailExists };
 }
 
+export function isResetStatusUsable(
+  status: string,
+  options?: { allowPending?: boolean }
+): boolean {
+  if (status === "approved") return true;
+  if (options?.allowPending && status === "pending") return true;
+  return false;
+}
+
+function parseExpiresAt(expiresAtVal: unknown): Date | null {
+  if (!expiresAtVal) return null;
+  if (typeof expiresAtVal === "string") {
+    const d = new Date(expiresAtVal);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+  if (typeof expiresAtVal === "object" && "toISOString" in expiresAtVal) {
+    return new Date((expiresAtVal as { toISOString: () => string }).toISOString());
+  }
+  return null;
+}
+
 /**
- * Verify a reset token is valid (pending, not expired).
+ * Verify a reset token is valid (admin-approved and not expired).
  */
 export async function verifyResetToken(token: string): Promise<{
   valid: boolean;
@@ -86,20 +107,20 @@ export async function verifyResetToken(token: string): Promise<{
   }
 
   const request = rows[0];
+  const status = String(request.status || "");
   const now = new Date();
 
-  if (request.status !== "pending") {
+  if (!isResetStatusUsable(status)) {
     return {
       valid: false,
-      error: `Reset request already ${request.status as string}.`,
+      error:
+        status === "pending"
+          ? "This reset request is waiting for administrator approval."
+          : `Reset request already ${status}.`,
     };
   }
 
-  const expiresAtVal = request.expires_at;
-  const expiresDate =
-    expiresAtVal && typeof expiresAtVal === "object"
-      ? new Date((expiresAtVal as { toISOString: () => string }).toISOString())
-      : null;
+  const expiresDate = parseExpiresAt(request.expires_at);
 
   if (expiresDate && expiresDate < now) {
     await sql`
@@ -123,38 +144,57 @@ export async function verifyResetToken(token: string): Promise<{
  * Returns the user id whose password was changed.
  */
 export async function fulfillResetRequest(input: {
-  token: string;
+  token?: string;
+  requestId?: string;
   newPasswordHash: string;
   adminId?: string | null;
   adminNotes?: string | null;
+  companyId?: string | null;
+  actorRole?: string;
 }): Promise<{ userId: string; email: string }> {
-  const rows = await sql`
-    SELECT id, email, requested_by_user_id, status, expires_at
-    FROM password_reset_requests
-    WHERE token = ${input.token}
-    LIMIT 1;
-  `;
+  const rows = input.requestId
+    ? await sql`
+        SELECT r.id, r.email, r.requested_by_user_id, r.status, r.expires_at,
+               u.company_id AS user_company_id, u.role AS user_role
+        FROM password_reset_requests r
+        LEFT JOIN users u ON r.requested_by_user_id = u.id
+        WHERE r.id = ${input.requestId}
+        LIMIT 1;
+      `
+    : await sql`
+        SELECT r.id, r.email, r.requested_by_user_id, r.status, r.expires_at,
+               u.company_id AS user_company_id, u.role AS user_role
+        FROM password_reset_requests r
+        LEFT JOIN users u ON r.requested_by_user_id = u.id
+        WHERE r.token = ${input.token ?? ""}
+        LIMIT 1;
+      `;
 
   if (rows.length === 0) {
-    throw new Error("Invalid reset token.");
+    throw new Error("Invalid reset request or token.");
   }
 
   const request = rows[0];
-  const now = new Date();
+  if (input.companyId && request.user_company_id !== input.companyId) {
+    throw new Error("Forbidden: Reset request belongs to another company.");
+  }
+  if (request.user_role === "super_admin" && input.actorRole !== "super_admin") {
+    throw new Error("Only a Super Admin can reset a Super Admin account password.");
+  }
 
-  if (request.status !== "pending") {
+  const now = new Date();
+  const status = String(request.status || "");
+  if (!isResetStatusUsable(status, { allowPending: Boolean(input.adminId) })) {
     throw new Error(
-      `Reset request already ${request.status as string}.`
+      status === "pending"
+        ? "This reset request is waiting for administrator approval."
+        : `Reset request already ${status}.`
     );
   }
 
-  const expiresAtVal = request.expires_at;
-  const expiresDate =
-    expiresAtVal && typeof expiresAtVal === "object"
-      ? new Date((expiresAtVal as { toISOString: () => string }).toISOString())
-      : null;
+  const expiresDate = parseExpiresAt(request.expires_at);
 
-  if (expiresDate && expiresDate < now) {
+  if (expiresDate && expiresDate < now && !input.adminId) {
     await sql`
       UPDATE password_reset_requests
       SET status = 'expired'
@@ -211,9 +251,18 @@ export async function adminReviewResetRequest(input: {
   action: "approve" | "reject";
   notes?: string | null;
   companyId?: string | null;
-}): Promise<{ status: string; email: string; userId?: string }> {
+  actorRole?: string;
+  portalOrigin?: string;
+}): Promise<{
+  status: string;
+  email: string;
+  userId?: string;
+  resetPath?: string;
+  telegramSent?: boolean;
+}> {
   const rows = await sql`
-    SELECT r.id, r.email, r.status, r.requested_by_user_id, r.expires_at, u.company_id AS user_company_id
+    SELECT r.id, r.email, r.token, r.status, r.requested_by_user_id, r.expires_at,
+           u.company_id AS user_company_id, u.role AS user_role, u.telegram_chat_id
     FROM password_reset_requests r
     LEFT JOIN users u ON r.requested_by_user_id = u.id
     WHERE r.id = ${input.requestId}
@@ -228,6 +277,10 @@ export async function adminReviewResetRequest(input: {
   if (input.companyId && request.user_company_id !== input.companyId) {
     throw new Error("Forbidden: Reset request belongs to another company.");
   }
+  if (request.user_role === "super_admin" && input.actorRole !== "super_admin") {
+    throw new Error("Only a Super Admin can manage a Super Admin reset request.");
+  }
+
   const now = new Date();
 
   if (request.status !== "pending") {
@@ -236,11 +289,7 @@ export async function adminReviewResetRequest(input: {
     );
   }
 
-  const expiresAtVal = request.expires_at;
-  const expiresDate =
-    expiresAtVal && typeof expiresAtVal === "object"
-      ? new Date((expiresAtVal as { toISOString: () => string }).toISOString())
-      : null;
+  const expiresDate = parseExpiresAt(request.expires_at);
 
   if (expiresDate && expiresDate < now) {
     await sql`
@@ -262,10 +311,36 @@ export async function adminReviewResetRequest(input: {
     WHERE id = ${request.id};
   `;
 
+  const resetPath =
+    newStatus === "approved" && request.token
+      ? `/reset-password?token=${encodeURIComponent(String(request.token))}`
+      : undefined;
+
+  let telegramSent = false;
+  if (newStatus === "approved" && request.requested_by_user_id && resetPath) {
+    const baseUrl = (
+      input.portalOrigin ||
+      process.env.NEXT_PUBLIC_APP_URL ||
+      "http://localhost:3000"
+    ).replace(/\/$/, "");
+    const fullResetUrl = `${baseUrl}${resetPath}`;
+    try {
+      telegramSent = await notifyUserResetApproved({
+        userId: String(request.requested_by_user_id),
+        email: String(request.email),
+        resetUrl: fullResetUrl,
+      });
+    } catch {
+      telegramSent = false;
+    }
+  }
+
   return {
     status: newStatus,
     email: request.email as string,
     userId: (request.requested_by_user_id as string) || undefined,
+    resetPath,
+    telegramSent,
   };
 }
 
@@ -413,6 +488,38 @@ async function notifyAdminsOfResetRequest(input: {
       })
     )
   );
+}
+
+/**
+ * Send the approved self-service reset link to the user via Telegram (if linked).
+ */
+export async function notifyUserResetApproved(input: {
+  userId: string;
+  email: string;
+  resetUrl: string;
+}): Promise<boolean> {
+  const settings = await getCompanySettingsForUser(input.userId);
+  if (!settings.telegram_bot_token) return false;
+
+  const rows = await sql`
+    SELECT full_name, telegram_chat_id FROM users WHERE id = ${input.userId} LIMIT 1;
+  `;
+  if (rows.length === 0 || !rows[0].telegram_chat_id) return false;
+
+  const text =
+    `🔐 <b>Password Reset Approved — YETAF HOLDING</b>\n\n` +
+    `Hello, an administrator has approved your password reset request for <b>${input.email}</b>.\n\n` +
+    `Use the link below within 24 hours to choose a new password:\n` +
+    `${input.resetUrl}`;
+
+  const res = await sendTelegramMessage({
+    botToken: settings.telegram_bot_token,
+    chatId: String(rows[0].telegram_chat_id),
+    text,
+    portalHttpsUrl: input.resetUrl.startsWith("https://") ? input.resetUrl : undefined,
+    buttonText: "Reset Password",
+  });
+  return Boolean(res.ok);
 }
 
 /**

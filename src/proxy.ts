@@ -18,6 +18,7 @@ const PUBLIC_PATHS = [
 
 const RATE_LIMIT_CONFIG: Record<string, { max: number; windowMs: number }> = {
   "/api/auth/login": { max: 5, windowMs: 60 * 1000 },
+  "/api/auth/forgot-password": { max: 5, windowMs: 60 * 1000 },
   "/api/admin": { max: 30, windowMs: 60 * 1000 },
   "/api/tasks": { max: 60, windowMs: 60 * 1000 },
   "/api/directives": { max: 30, windowMs: 60 * 1000 },

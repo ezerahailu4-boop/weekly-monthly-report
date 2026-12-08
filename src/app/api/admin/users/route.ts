@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
-import { getCurrentUser, hashPassword } from "@/lib/auth";
+import { getCurrentUser, hashPassword, destroyOtherSessions } from "@/lib/auth";
 import { sql } from "@/lib/db";
+import { auditLog } from "@/lib/audit";
+import { recordActivity } from "@/lib/activity";
+import { notifyUserPasswordReset } from "@/lib/passwordReset";
 
 export async function POST(request: Request) {
   const currentUser = await getCurrentUser();
@@ -202,14 +205,22 @@ export async function PATCH(request: Request) {
   }
 
   try {
-    const { id, full_name, department, role, telegram_chat_id, company_id } = await request.json();
+    const {
+      id,
+      full_name,
+      department,
+      role,
+      telegram_chat_id,
+      company_id,
+      new_password,
+    } = await request.json();
 
     if (!id) {
       return NextResponse.json({ error: "Missing user ID." }, { status: 400 });
     }
 
     const existingRows = await sql`
-      SELECT id, role, full_name, department, telegram_chat_id, telegram_linked_at, company_id
+      SELECT id, email, role, full_name, department, telegram_chat_id, telegram_linked_at, company_id, password_hash
       FROM users WHERE id = ${id} LIMIT 1;
     `;
     if (existingRows.length === 0) {
@@ -225,6 +236,19 @@ export async function PATCH(request: Request) {
         { error: "Only a Super Admin can modify a Super Admin account." },
         { status: 403 }
       );
+    }
+
+    const hasNewPassword = typeof new_password === "string" && new_password.length > 0;
+    let nextPasswordHash = String(existing.password_hash);
+    if (hasNewPassword) {
+      const trimmedPassword = new_password.trim();
+      if (trimmedPassword.length < 8) {
+        return NextResponse.json(
+          { error: "New password must be at least 8 characters long." },
+          { status: 400 }
+        );
+      }
+      nextPasswordHash = await hashPassword(trimmedPassword);
     }
 
     let nextRole = existing.role;
@@ -271,10 +295,53 @@ export async function PATCH(request: Request) {
           role = ${nextRole},
           telegram_chat_id = ${cleanChatId},
           telegram_linked_at = ${nextLinkedAt},
-          company_id = ${nextCompanyId}
+          company_id = ${nextCompanyId},
+          password_hash = ${nextPasswordHash}
       WHERE id = ${id}
       RETURNING id, email, full_name, department, role, telegram_chat_id, telegram_username, company_id, created_at;
     `;
+
+    if (hasNewPassword) {
+      if (id === currentUser.id) {
+        await destroyOtherSessions(id);
+      } else {
+        await sql`DELETE FROM sessions WHERE user_id = ${id};`;
+      }
+
+      await sql`
+        UPDATE password_reset_requests
+        SET status = 'fulfilled',
+            admin_action_by = ${currentUser.id},
+            admin_action_at = now(),
+            admin_notes = COALESCE(admin_notes, 'Password reset directly by administrator.')
+        WHERE requested_by_user_id = ${id}
+          AND status IN ('pending', 'approved');
+      `;
+
+      await Promise.allSettled([
+        auditLog({
+          actorId: currentUser.id,
+          actorEmail: currentUser.email,
+          actorRole: currentUser.role,
+          action: "password.change",
+          resourceType: "user",
+          resourceId: String(id),
+          description: `Administrator reset password for ${existing.email}`,
+        }),
+        recordActivity({
+          actorId: currentUser.id,
+          action: "user_password_reset",
+          entityType: "user",
+          entityId: String(id),
+          details: { target_email: existing.email },
+        }),
+        notifyUserPasswordReset({
+          userId: String(id),
+          email: String(existing.email),
+        }),
+      ]);
+    }
+
     const userRows = await sql`
       SELECT u.id, u.email, u.full_name, u.department, u.role,
              u.telegram_chat_id, u.telegram_username, u.company_id, u.created_at,
@@ -282,7 +349,11 @@ export async function PATCH(request: Request) {
       FROM users u LEFT JOIN companies c ON c.id = u.company_id
       WHERE u.id = ${rows[0].id} LIMIT 1;
     `;
-    return NextResponse.json({ success: true, user: userRows[0] });
+    return NextResponse.json({
+      success: true,
+      passwordReset: hasNewPassword,
+      user: userRows[0],
+    });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Database error";
     return NextResponse.json({ error: message }, { status: 500 });
