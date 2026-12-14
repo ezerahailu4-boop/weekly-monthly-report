@@ -73,20 +73,26 @@ export async function PUT(request: Request) {
   const isSuperAdmin = user.role === "super_admin";
 
   try {
-    // Determine target company: explicit company_id for super_admin, else user's company.
+    // Determine target company: explicit company_id for super_admin, "all" for all active companies, else user's company.
     const bodyPreview = await request.json();
-  const targetCompanyId = isSuperAdmin
-    ? (bodyPreview.company_id || user.company_id || null)
-    : (user.company_id || null);
+    const applyToAll =
+      isSuperAdmin &&
+      (bodyPreview.apply_to_all === true || bodyPreview.company_id === "all");
 
-  if (!targetCompanyId) {
-    return NextResponse.json(
-      { error: "No company context available." },
-      { status: 400 }
-    );
-  }
+    const targetCompanyId = isSuperAdmin
+      ? (applyToAll ? user.company_id || null : bodyPreview.company_id || user.company_id || null)
+      : (user.company_id || null);
 
-  const current = await getCompanySettings(targetCompanyId);
+    if (!targetCompanyId && !applyToAll) {
+      return NextResponse.json(
+        { error: "No company context available." },
+        { status: 400 }
+      );
+    }
+
+    const current = targetCompanyId
+      ? await getCompanySettings(targetCompanyId)
+      : await getPortalSettings();
 
   const windowMode: WindowMode =
     bodyPreview.window_mode ?? current.window_mode;
@@ -141,6 +147,83 @@ export async function PUT(request: Request) {
           ...bodyPreview.letterhead_config,
         })
       : current.letterhead_config;
+
+    if (applyToAll) {
+      const companyRows = await sql`
+        SELECT id, name FROM companies WHERE is_active = true ORDER BY name;
+      `;
+      const autoWarnAll =
+        typeof bodyPreview.auto_warn_enabled === "boolean"
+          ? bodyPreview.auto_warn_enabled
+          : current.auto_warn_enabled;
+
+      for (const comp of companyRows) {
+        const cid = String(comp.id);
+        await sql`
+          INSERT INTO company_settings (
+            company_id, window_mode, open_day, open_time, close_day, close_time,
+            timezone, auto_warn_enabled, sla_response_days, system_name,
+            letterhead_config, updated_by, updated_at
+          )
+          VALUES (
+            ${cid},
+            ${windowMode},
+            ${openDay},
+            ${openTime},
+            ${closeDay},
+            ${closeTime},
+            'Africa/Addis_Ababa',
+            ${autoWarnAll},
+            ${slaResponseDays},
+            ${systemName},
+            ${JSON.stringify({ organizationName: String(comp.name || "YETAF HOLDING").toUpperCase() })}::jsonb,
+            ${user.id},
+            now()
+          )
+          ON CONFLICT (company_id) DO UPDATE SET
+            window_mode = EXCLUDED.window_mode,
+            open_day = EXCLUDED.open_day,
+            open_time = EXCLUDED.open_time,
+            close_day = EXCLUDED.close_day,
+            close_time = EXCLUDED.close_time,
+            timezone = EXCLUDED.timezone,
+            auto_warn_enabled = EXCLUDED.auto_warn_enabled,
+            sla_response_days = EXCLUDED.sla_response_days,
+            system_name = EXCLUDED.system_name,
+            updated_by = EXCLUDED.updated_by,
+            updated_at = now();
+        `;
+      }
+
+      const referenceId = targetCompanyId || (companyRows[0]?.id ? String(companyRows[0].id) : null);
+      const updated = referenceId ? await getCompanySettings(referenceId) : await getPortalSettings();
+      const windowStatus = evaluateReportingWindow(updated);
+
+      return NextResponse.json({
+        success: true,
+        appliedToAllCompanies: true,
+        updatedCount: companyRows.length,
+        companyId: null,
+        companyName: `All companies (${companyRows.length})`,
+        windowStatus,
+        autoWarnEnabled: updated.auto_warn_enabled,
+        penaltyPolicyVerified: updated.penalty_policy_verified,
+        slaResponseDays: updated.sla_response_days,
+        systemName: updated.system_name,
+        letterheadConfig: updated.letterhead_config,
+        erp: {
+          configured: !!updated.erp_api_key,
+          maskedKey: maskToken(updated.erp_api_key),
+          plaintextKeyOnce: null,
+        },
+        telegram: {
+          configured: !!updated.telegram_bot_token,
+          botUsername: updated.telegram_bot_username,
+          maskedToken: maskToken(updated.telegram_bot_token),
+          envOverride: !!process.env.TELEGRAM_BOT_TOKEN,
+        },
+      });
+    }
 
     const dbRows = await sql`
       SELECT telegram_bot_token, telegram_bot_username, erp_api_key
@@ -232,11 +315,12 @@ export async function PUT(request: Request) {
         updated_at = now();
     `;
 
-    const updated = await getCompanySettings(targetCompanyId);
+    const updated = await getCompanySettings(targetCompanyId!);
     const windowStatus = evaluateReportingWindow(updated);
 
     return NextResponse.json({
       success: true,
+      appliedToAllCompanies: false,
       companyId: updated.company_id,
       companyName: updated.company_name,
       windowStatus,

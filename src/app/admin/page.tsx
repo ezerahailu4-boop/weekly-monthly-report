@@ -531,6 +531,7 @@ export default async function AdminPage({
         {activeTab === "settings" && (
           <div>
             <AdminWindowSettings
+              key={`win-${selectedCompanyId ?? "all"}`}
               initialConfig={{
                 window_mode: settings.window_mode,
                 open_day: settings.open_day,
@@ -547,8 +548,15 @@ export default async function AdminPage({
                 envOverride: !!process.env.TELEGRAM_BOT_TOKEN,
               }}
               companyId={selectedCompanyId}
+              companyName={
+                selectedCompanyId
+                  ? (companyRows.find((c) => c.id === selectedCompanyId)?.name as string | undefined) || null
+                  : null
+              }
+              isSuperAdmin={isSuperAdmin}
             />
             <AdminGovernanceControls
+              key={`gov-${selectedCompanyId ?? "all"}`}
               initialSlaDays={settings.sla_response_days}
               initialSystemName={settings.system_name}
               initialLetterhead={settings.letterhead_config}

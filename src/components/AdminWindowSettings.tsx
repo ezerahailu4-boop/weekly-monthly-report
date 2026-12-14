@@ -16,6 +16,8 @@ export function AdminWindowSettings({
   initialTelegram,
   initialAutoWarnEnabled = true,
   companyId,
+  companyName,
+  isSuperAdmin = false,
 }: {
   initialConfig: ReportingWindowConfig;
   initialTelegram: {
@@ -26,6 +28,8 @@ export function AdminWindowSettings({
   };
   initialAutoWarnEnabled?: boolean;
   companyId?: string | null;
+  companyName?: string | null;
+  isSuperAdmin?: boolean;
 }) {
   const router = useRouter();
   const [config, setConfig] = useState<ReportingWindowConfig>(initialConfig);
@@ -58,7 +62,7 @@ export function AdminWindowSettings({
         body: JSON.stringify({
           ...config,
           auto_warn_enabled: autoWarnEnabled,
-          ...(companyId ? { company_id: companyId } : {}),
+          ...(companyId ? { company_id: companyId } : isSuperAdmin ? { apply_to_all: true } : {}),
         }),
       });
       const data = await res.json();
@@ -70,7 +74,9 @@ export function AdminWindowSettings({
       } else {
         setWindowFeedback({
           type: "ok",
-          text: `Schedule updated! ${data.windowStatus.countdownLabel}`,
+          text: data.appliedToAllCompanies
+            ? `Schedule applied to all ${data.updatedCount || ""} active companies! ${data.windowStatus.countdownLabel}`
+            : `Schedule updated${data.companyName ? ` for ${data.companyName}` : ""}! ${data.windowStatus.countdownLabel}`,
         });
         router.refresh();
       }
@@ -172,9 +178,18 @@ export function AdminWindowSettings({
               <IconSliders size={20} />
             </div>
             <div>
-              <h2 className="font-display text-base sm:text-lg font-bold text-foreground">
-                Reporting Window (Ethiopian Time)
-              </h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-display text-base sm:text-lg font-bold text-foreground">
+                  Reporting Window (Ethiopian Time)
+                </h2>
+                <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-[10px] font-semibold text-foreground">
+                  {companyId
+                    ? companyName || "Selected Company"
+                    : isSuperAdmin
+                    ? "Applies to All Companies"
+                    : companyName || "Your Company"}
+                </span>
+              </div>
               <p className="text-xs text-muted-foreground">
                 Control when staff can create, edit, and submit reports in Africa/Addis_Ababa (UTC+3).
               </p>
