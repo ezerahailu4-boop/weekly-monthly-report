@@ -134,7 +134,7 @@ export default async function AdminPage({
       LEFT JOIN companies c ON r.company_id = c.id
       WHERE (
         (${isSuperAdmin}::boolean AND (${selectedCompanyId}::uuid IS NULL OR r.company_id = ${selectedCompanyId}::uuid))
-        OR (NOT ${isSuperAdmin}::boolean AND r.company_id = ${user.company_id}::uuid)
+        OR (NOT ${isSuperAdmin}::boolean)
       )
       ORDER BY r.created_at DESC;
     `,

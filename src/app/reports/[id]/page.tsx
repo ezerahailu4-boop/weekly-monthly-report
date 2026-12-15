@@ -56,11 +56,11 @@ export default async function ReportDetailPage({
 
   const row = rows[0];
 
-  const isPrivileged = user.role === "super_admin" || (user.role === "admin" && row.company_id === user.company_id);
+  const canReview = user.role === "super_admin" || (user.role === "admin" && row.company_id === user.company_id);
   const isOwner = user.id === row.user_id;
-  const isOwnerOrAdmin = isOwner || isPrivileged;
+  const canView = isOwner || user.role === "admin" || user.role === "super_admin";
 
-  if (!isOwnerOrAdmin) {
+  if (!canView) {
     return (
       <div className="mx-auto max-w-xl px-4 sm:px-6 lg:px-8 py-12 sm:py-16 text-center">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10 text-destructive">
@@ -84,7 +84,7 @@ export default async function ReportDetailPage({
     getReportingWindowStatus(),
     row.company_id ? getCompanySettings(row.company_id) : getPortalSettings(),
   ]);
-  const graceAccess = isPrivileged
+  const graceAccess = canReview
     ? null
     : await getUserSubmissionAccess(
         user.id,
@@ -119,7 +119,7 @@ export default async function ReportDetailPage({
     author_role: c.author_role ? String(c.author_role) : null,
     author_department: c.author_department ? String(c.author_department) : null,
   }));
-  const windowLocked = !windowStatus.isOpen && !graceAccess?.canSubmit && !isPrivileged;
+  const windowLocked = !windowStatus.isOpen && !graceAccess?.canSubmit && !canReview;
 
   const report: ReportRow = {
     id: row.id,
@@ -179,7 +179,7 @@ export default async function ReportDetailPage({
           currentStatus={report.status}
           currentNotes={report.review_notes}
           isOwner={isOwner}
-          isAdmin={isPrivileged}
+          isAdmin={canReview}
           isSuperAdmin={user.role === "super_admin"}
           windowLocked={windowLocked}
         />
@@ -265,7 +265,11 @@ export default async function ReportDetailPage({
         </div>
       )}
 
-      <ReportCommentsSection reportId={report.id} initialComments={initialComments} />
+      <ReportCommentsSection
+        reportId={report.id}
+        initialComments={initialComments}
+        canComment={isOwner || canReview}
+      />
 
       <section className="rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5 no-print" aria-labelledby="activity-title">
         <div className="flex items-start justify-between gap-4">

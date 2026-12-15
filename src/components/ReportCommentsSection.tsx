@@ -16,9 +16,11 @@ export interface ReportCommentRow {
 export function ReportCommentsSection({
   reportId,
   initialComments,
+  canComment = true,
 }: {
   reportId: string;
   initialComments: ReportCommentRow[];
+  canComment?: boolean;
 }) {
   const [comments, setComments] = useState<ReportCommentRow[]>(initialComments);
   const [text, setText] = useState("");
@@ -102,7 +104,7 @@ export function ReportCommentsSection({
         </p>
       )}
 
-      <form onSubmit={submitComment} className="flex flex-col sm:flex-row gap-2">
+      {canComment && <form onSubmit={submitComment} className="flex flex-col sm:flex-row gap-2">
         <input
           type="text"
           value={text}
@@ -118,7 +120,7 @@ export function ReportCommentsSection({
           <IconSend size={13} />
           {sending ? "Sending..." : "Post Comment"}
         </button>
-      </form>
+      </form>}
       {err && <p className="text-xs text-destructive">{err}</p>}
     </section>
   );

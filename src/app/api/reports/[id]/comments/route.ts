@@ -20,7 +20,7 @@ export async function GET(
   const rep = reportRows[0];
   const isPrivileged =
     user.role === "super_admin" ||
-    (user.role === "admin" && rep.company_id === user.company_id);
+    user.role === "admin";
   if (rep.user_id !== user.id && !isPrivileged) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }

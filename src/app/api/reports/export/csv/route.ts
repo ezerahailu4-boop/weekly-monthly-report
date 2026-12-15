@@ -64,7 +64,6 @@ export async function GET() {
           LEFT JOIN companies c ON r.company_id = c.id
           LEFT JOIN users u ON r.user_id = u.id
           LEFT JOIN users rev ON r.reviewed_by = rev.id
-          WHERE r.company_id = ${user.company_id}
           ORDER BY r.created_at DESC;
         `
         : await sql`
