@@ -1,6 +1,11 @@
 import { describe, it, expect } from "vitest";
 import type { ReportRow } from "@/types/report";
-import { getWeekBounds, getMonthBounds, findBestReportInPeriod } from "../compliancePeriods";
+import {
+  buildWeekOptions,
+  findBestReportInPeriod,
+  getMonthBounds,
+  getWeekBounds,
+} from "../compliancePeriods";
 
 const makeReport = (overrides: Partial<ReportRow> = {}): ReportRow => ({
   id: "r-1",
@@ -105,5 +110,47 @@ describe("findBestReportInPeriod", () => {
     ];
     const best = findBestReportInPeriod(reports, "u-1", "weekly", "2026-11-02", "2026-11-08");
     expect(best?.id).toBe("r-new");
+  });
+
+  it("matches reports submitted inside the active open window cycle even if their entered period dates point to last week", () => {
+    const reports = [
+      makeReport({
+        id: "r-today",
+        user_id: "u-1",
+        report_type: "weekly",
+        status: "submitted",
+        period_start: "2026-12-07",
+        period_end: "2026-12-13",
+        created_at: "2026-12-18T06:38:56.165Z",
+      }),
+    ];
+
+    const weekOptions = buildWeekOptions("2026-12-18", reports, {
+      windowConfig: {
+        window_mode: "scheduled",
+        open_day: 5,
+        open_time: "04:00",
+        close_day: 2,
+        close_time: "17:00",
+        timezone: "Africa/Addis_Ababa",
+      },
+      now: new Date("2026-12-18T11:57:00Z"),
+    });
+
+    expect(weekOptions[0].label).toContain("Dec 18");
+    expect(weekOptions[0].label).toContain("Dec 22");
+
+    const best = findBestReportInPeriod(
+      reports,
+      "u-1",
+      "weekly",
+      weekOptions[0].start,
+      weekOptions[0].end,
+      {
+        startIso: weekOptions[0].cycleStartIso,
+        endIso: weekOptions[0].cycleEndIso,
+      }
+    );
+    expect(best?.id).toBe("r-today");
   });
 });

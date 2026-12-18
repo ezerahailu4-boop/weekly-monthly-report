@@ -4,7 +4,7 @@ import { sql } from "@/lib/db";
 import { getCompanySettingsForUser } from "@/lib/portalSettings";
 import { escapeTelegramHtml, sendTelegramMessage } from "@/lib/telegram";
 import { getWeekBounds, getMonthBounds } from "@/lib/compliancePeriods";
-import { ETHIOPIA_TIMEZONE } from "@/lib/windowSchedule";
+import { ETHIOPIA_TIMEZONE, getCurrentWindowCycleBounds } from "@/lib/windowSchedule";
 import { createNotification } from "@/lib/activity";
 
 function getTodayEthYmd() {
@@ -52,6 +52,11 @@ export async function GET() {
 
   const todayEthYmd = getTodayEthYmd();
   const { weekBounds, monthBounds } = getCurrentPeriods(todayEthYmd);
+  const settingsForCycle =
+    !isSuperAdmin && user.company_id
+      ? await (await import("@/lib/portalSettings")).getCompanySettings(user.company_id)
+      : await (await import("@/lib/portalSettings")).getPortalSettings();
+  const weekCycle = getCurrentWindowCycleBounds(settingsForCycle);
 
   const [employees, submittedReports] = await Promise.all([
     isSuperAdmin
@@ -78,8 +83,11 @@ export async function GET() {
           WHERE status IN ('submitted', 'reviewed')
             AND (
               (report_type = 'weekly'
-                AND period_start <= ${weekBounds.end}::date
-                AND period_end >= ${weekBounds.start}::date)
+                AND (
+                  (period_start <= ${weekBounds.end}::date AND period_end >= ${weekBounds.start}::date)
+                  OR (COALESCE(submitted_at, created_at) >= ${weekCycle.startIso}::timestamptz
+                      AND COALESCE(submitted_at, created_at) <= ${weekCycle.endIso}::timestamptz)
+                ))
               OR
               (report_type = 'monthly'
                 AND period_start <= ${monthBounds.end}::date
@@ -93,8 +101,11 @@ export async function GET() {
             AND status IN ('submitted', 'reviewed')
             AND (
               (report_type = 'weekly'
-                AND period_start <= ${weekBounds.end}::date
-                AND period_end >= ${weekBounds.start}::date)
+                AND (
+                  (period_start <= ${weekBounds.end}::date AND period_end >= ${weekBounds.start}::date)
+                  OR (COALESCE(submitted_at, created_at) >= ${weekCycle.startIso}::timestamptz
+                      AND COALESCE(submitted_at, created_at) <= ${weekCycle.endIso}::timestamptz)
+                ))
               OR
               (report_type = 'monthly'
                 AND period_start <= ${monthBounds.end}::date

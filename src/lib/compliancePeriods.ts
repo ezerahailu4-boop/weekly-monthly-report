@@ -1,10 +1,18 @@
 import type { ReportRow } from "@/types/report";
+import {
+  getCurrentWindowCycleBounds,
+  type ReportingWindowConfig,
+} from "./windowSchedule";
 
 export interface WeekOption {
   key: string; // "YYYY-MM-DD_YYYY-MM-DD"
   start: string; // "YYYY-MM-DD" (Monday)
   end: string; // "YYYY-MM-DD" (Sunday)
   label: string;
+  cycleStartIso?: string;
+  cycleEndIso?: string;
+  cycleStartYmd?: string;
+  cycleEndYmd?: string;
 }
 
 export interface MonthOption {
@@ -89,11 +97,21 @@ export function getMonthBounds(ym: string): { start: string; end: string } {
 
 export function buildWeekOptions(
   todayEthYmd: string,
-  reports: ReportRow[]
+  reports: ReportRow[],
+  cycleInput?: {
+    windowConfig?: Partial<ReportingWindowConfig> | null;
+    now?: Date;
+  }
 ): WeekOption[] {
   const options: WeekOption[] = [];
   const seen = new Set<string>();
   const baseMonday = parseYmdUtc(getWeekBounds(todayEthYmd).start);
+  const cycle = cycleInput?.windowConfig
+    ? getCurrentWindowCycleBounds(
+        cycleInput.windowConfig,
+        cycleInput.now ?? new Date(`${todayEthYmd}T12:00:00+03:00`)
+      )
+    : null;
 
   const offsets = [
     { offset: 0, prefix: "Current Week" },
@@ -111,11 +129,23 @@ export function buildWeekOptions(
     const end = formatYmdUtc(sun);
     const key = `${start}_${end}`;
     seen.add(key);
+
+    const isCurrent = item.offset === 0 && cycle !== null;
     options.push({
       key,
       start,
       end,
-      label: `${item.prefix} (${formatShortDate(start)} – ${formatShortDate(end)})`,
+      label: isCurrent
+        ? `Current Window (${formatShortDate(cycle.startYmd)} – ${formatShortDate(cycle.endYmd)})`
+        : `${item.prefix} (${formatShortDate(start)} – ${formatShortDate(end)})`,
+      ...(isCurrent
+        ? {
+            cycleStartIso: cycle.startIso,
+            cycleEndIso: cycle.endIso,
+            cycleStartYmd: cycle.startYmd,
+            cycleEndYmd: cycle.endYmd,
+          }
+        : {}),
     });
   }
 
@@ -189,26 +219,43 @@ export function buildMonthOptions(
 }
 
 const STATUS_RANK: Record<string, number> = {
-  reviewed: 3,
-  submitted: 2,
+  reviewed: 4,
+  submitted: 3,
+  revision_requested: 2,
   draft: 1,
 };
 
-/** Pick the highest-status matching report for a user in `[start, end]`. */
+/** Pick the highest-status matching report for a user in `[start, end]`, or submitted within `cycleBounds` (open window -> closing day). */
 export function findBestReportInPeriod(
   reports: ReportRow[],
   userId: string,
   reportType: "weekly" | "monthly",
   periodStart: string,
-  periodEnd: string
+  periodEnd: string,
+  cycleBounds?: { startIso?: string; endIso?: string }
 ): ReportRow | null {
-  const matches = reports.filter(
-    (r) =>
-      r.user_id === userId &&
-      r.report_type === reportType &&
-      r.period_start <= periodEnd &&
-      r.period_end >= periodStart
-  );
+  const cycleStartMs = cycleBounds?.startIso
+    ? new Date(cycleBounds.startIso).getTime()
+    : NaN;
+  const cycleEndMs = cycleBounds?.endIso
+    ? new Date(cycleBounds.endIso).getTime()
+    : NaN;
+  const hasCycle = Number.isFinite(cycleStartMs) && Number.isFinite(cycleEndMs);
+
+  const matches = reports.filter((r) => {
+    if (r.user_id !== userId || r.report_type !== reportType) return false;
+    const periodOverlaps = r.period_start <= periodEnd && r.period_end >= periodStart;
+    if (periodOverlaps) return true;
+
+    if (hasCycle && r.status !== "draft") {
+      const tsStr = r.submitted_at || r.created_at;
+      const tsMs = tsStr ? new Date(tsStr).getTime() : NaN;
+      if (Number.isFinite(tsMs) && tsMs >= cycleStartMs && tsMs <= cycleEndMs) {
+        return true;
+      }
+    }
+    return false;
+  });
   if (matches.length === 0) return null;
 
   matches.sort((a, b) => {

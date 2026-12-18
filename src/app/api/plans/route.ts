@@ -7,23 +7,62 @@ import { ETHIOPIA_TIMEZONE } from "@/lib/windowSchedule";
 import type { ActionPlanObjective } from "@/types/plan";
 import type { FileAttachmentMeta } from "@/types/directive";
 
-export async function GET() {
+export async function GET(request: Request) {
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const rows = await sql`
+  const { searchParams } = new URL(request.url);
+  const forWeeklyImport = searchParams.get("for") === "weekly_import";
+  const userDept = (user.department || "").trim().toLowerCase();
+
+  const rows = forWeeklyImport
+    ? await sql`
         SELECT p.id, p.reference_code, p.user_id, p.directive_id, p.title, p.department,
                to_char(p.period_start, 'YYYY-MM-DD') as period_start,
                to_char(p.period_end, 'YYYY-MM-DD') as period_end,
                p.entry_mode, p.objectives, p.summary, p.attachments, p.status,
                p.review_notes, p.reviewed_by, p.reviewed_at, p.created_at, p.updated_at,
                u.full_name as author_name, u.email as author_email,
+               c.name as company_name,
                rev.full_name as reviewer_name,
                d.reference_code as directive_ref, d.title as directive_title
         FROM action_plans p
         JOIN users u ON p.user_id = u.id
+        LEFT JOIN companies c ON u.company_id = c.id
+        LEFT JOIN users rev ON p.reviewed_by = rev.id
+        LEFT JOIN directives d ON p.directive_id = d.id
+        WHERE p.status IN ('submitted', 'approved')
+          AND (
+            ${user.role === "super_admin"}::boolean
+            OR (${user.role === "admin"}::boolean AND u.company_id = ${user.company_id}::uuid)
+            OR (
+              p.user_id = ${user.id}::uuid
+              OR (
+                ${Boolean(userDept)}::boolean
+                AND u.company_id = ${user.company_id}::uuid
+                AND LOWER(TRIM(p.department)) = ${userDept}
+              )
+            )
+          )
+        ORDER BY
+          (p.user_id = ${user.id}::uuid) DESC,
+          p.created_at DESC;
+      `
+    : await sql`
+        SELECT p.id, p.reference_code, p.user_id, p.directive_id, p.title, p.department,
+               to_char(p.period_start, 'YYYY-MM-DD') as period_start,
+               to_char(p.period_end, 'YYYY-MM-DD') as period_end,
+               p.entry_mode, p.objectives, p.summary, p.attachments, p.status,
+               p.review_notes, p.reviewed_by, p.reviewed_at, p.created_at, p.updated_at,
+               u.full_name as author_name, u.email as author_email,
+               c.name as company_name,
+               rev.full_name as reviewer_name,
+               d.reference_code as directive_ref, d.title as directive_title
+        FROM action_plans p
+        JOIN users u ON p.user_id = u.id
+        LEFT JOIN companies c ON u.company_id = c.id
         LEFT JOIN users rev ON p.reviewed_by = rev.id
         LEFT JOIN directives d ON p.directive_id = d.id
         WHERE (
@@ -32,7 +71,7 @@ export async function GET() {
           OR (${user.role !== "super_admin" && user.role !== "admin"}::boolean AND p.user_id = ${user.id}::uuid)
         )
         ORDER BY p.created_at DESC;
-      `
+      `;
 
   return NextResponse.json({ success: true, plans: rows });
 }

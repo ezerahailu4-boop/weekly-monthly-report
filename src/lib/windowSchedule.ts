@@ -220,3 +220,59 @@ export function evaluateReportingWindow(
   };
 }
 
+export interface WindowCycleBounds {
+  startIso: string;
+  endIso: string;
+  startYmd: string;
+  endYmd: string;
+  isOpen: boolean;
+  openLabel: string;
+  closeLabel: string;
+}
+
+/**
+ * Compute exact UTC ISO bounds and EAT calendar YYYY-MM-DD dates for the current
+ * (or most recently opened) reporting window cycle from `open_day/open_time` through
+ * `close_day/close_time` in EAT.
+ */
+export function getCurrentWindowCycleBounds(
+  rawConfig?: Partial<ReportingWindowConfig> | null,
+  now: Date = new Date()
+): WindowCycleBounds {
+  const status = evaluateReportingWindow(rawConfig, now);
+  const config = status.config;
+  const { dayIndex, hour, minute } = getZonedClockParts(now, config.timezone);
+
+  const nowTotal = dayIndex * MINUTES_PER_DAY + hour * 60 + minute;
+  const openTotal = config.open_day * MINUTES_PER_DAY + parseTimeToMinutes(config.open_time);
+  const closeTotal = config.close_day * MINUTES_PER_DAY + parseTimeToMinutes(config.close_time);
+
+  const elapsedSinceOpenMins =
+    openTotal === closeTotal
+      ? 0
+      : (nowTotal - openTotal + MINUTES_PER_WEEK) % MINUTES_PER_WEEK;
+
+  const durationMins =
+    openTotal === closeTotal
+      ? MINUTES_PER_WEEK
+      : (closeTotal - openTotal + MINUTES_PER_WEEK) % MINUTES_PER_WEEK;
+
+  const nowMinuteMs = Math.floor(now.getTime() / 60_000) * 60_000;
+  const startMs = nowMinuteMs - elapsedSinceOpenMins * 60_000;
+  const endMs = startMs + durationMins * 60_000;
+
+  const ymdFmt = new Intl.DateTimeFormat("en-CA", {
+    timeZone: config.timezone || ETHIOPIA_TIMEZONE,
+  });
+
+  return {
+    startIso: new Date(startMs).toISOString(),
+    endIso: new Date(endMs).toISOString(),
+    startYmd: ymdFmt.format(new Date(startMs)),
+    endYmd: ymdFmt.format(new Date(endMs)),
+    isOpen: status.isOpen,
+    openLabel: status.openLabel,
+    closeLabel: status.closeLabel,
+  };
+}
+

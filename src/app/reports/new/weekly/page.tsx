@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { getReportingWindowStatus } from "@/lib/portalSettings";
 import { getUserSubmissionAccess } from "@/lib/lateGrace";
+import { getWeekBounds } from "@/lib/compliancePeriods";
+import { ETHIOPIA_TIMEZONE } from "@/lib/windowSchedule";
 import { formatEthDateLabel } from "@/lib/warnings";
 import { ReportingWindowLockedView } from "@/components/ReportingWindowBanner";
 import WeeklyReportForm from "./WeeklyReportForm";
@@ -38,6 +40,11 @@ export default async function NewWeeklyReportGatePage() {
     }
   }
 
+  const todayEthYmd = new Intl.DateTimeFormat("en-CA", {
+    timeZone: ETHIOPIA_TIMEZONE,
+  }).format(new Date());
+  const defaultWeek = getWeekBounds(todayEthYmd);
+
   return (
     <>
       {lateBanner && (
@@ -56,7 +63,14 @@ export default async function NewWeeklyReportGatePage() {
           </div>
         </div>
       )}
-      <WeeklyReportForm userName={user.full_name} />
+      <WeeklyReportForm
+        userId={user.id}
+        userName={user.full_name}
+        userDepartment={user.department || ""}
+        userRole={user.role}
+        defaultPeriodStart={defaultWeek.start}
+        defaultPeriodEnd={defaultWeek.end}
+      />
     </>
   );
 }

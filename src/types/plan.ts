@@ -54,6 +54,7 @@ export interface ActionPlanRow {
   reviewed_at: string | null;
   author_name?: string | null;
   author_email?: string | null;
+  company_name?: string | null;
   reviewer_name?: string | null;
   created_at: string;
   updated_at: string;

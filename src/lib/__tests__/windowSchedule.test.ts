@@ -5,6 +5,7 @@ import {
   formatDayTimeLabel,
   formatCountdown,
   evaluateReportingWindow,
+  getCurrentWindowCycleBounds,
   DEFAULT_WINDOW_CONFIG,
   ETHIOPIA_TIMEZONE,
 } from "../windowSchedule";
@@ -119,5 +120,25 @@ describe("evaluateReportingWindow", () => {
     const status = evaluateReportingWindow(baseConfig);
     expect(status.minutesUntilChange).toBeGreaterThanOrEqual(0);
     expect(typeof status.minutesUntilChange).toBe("number");
+  });
+
+  it("computes full open cycle bounds across Friday open to Tuesday close in EAT", () => {
+    const cycle = getCurrentWindowCycleBounds(
+      {
+        window_mode: "scheduled",
+        open_day: 5,
+        open_time: "04:00",
+        close_day: 2,
+        close_time: "17:00",
+        timezone: "Africa/Addis_Ababa",
+      },
+      new Date("2026-12-18T11:57:00Z") // Fri Dec 18, 2:57 PM EAT
+    );
+
+    expect(cycle.isOpen).toBe(true);
+    expect(cycle.startYmd).toBe("2026-12-18");
+    expect(cycle.endYmd).toBe("2026-12-22");
+    expect(cycle.startIso).toBe("2026-12-18T01:00:00.000Z");
+    expect(cycle.endIso).toBe("2026-12-22T14:00:00.000Z");
   });
 });

@@ -741,6 +741,8 @@ export default async function DashboardPage({
                 reports={allReportList}
                 taskStats={taskStats}
                 todayEthYmd={todayEthYmd}
+                nowIso={new Date().toISOString()}
+                windowConfig={windowStatus.config}
                 highlightMissingOnly={activeView === "not_submitted"}
               />
             </div>

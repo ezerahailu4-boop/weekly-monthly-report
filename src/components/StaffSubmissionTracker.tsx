@@ -24,6 +24,7 @@ import {
 } from "./Icons";
 import type { ReportRow } from "@/types/report";
 import type { DisciplinaryWarningRow } from "@/types/warning";
+import type { ReportingWindowConfig } from "@/lib/windowSchedule";
 
 export interface TrackedStaffMember {
   id: string;
@@ -51,6 +52,8 @@ export function StaffSubmissionTracker({
   reports,
   taskStats = {},
   todayEthYmd,
+  nowIso,
+  windowConfig = null,
   telegramBotConfigured = false,
   initialWarnings = [],
   initialComplianceFilter = "all",
@@ -60,12 +63,17 @@ export function StaffSubmissionTracker({
   reports: ReportRow[];
   taskStats?: Record<string, StaffTaskCounts>;
   todayEthYmd: string;
+  nowIso?: string;
+  windowConfig?: ReportingWindowConfig | null;
   telegramBotConfigured?: boolean;
   initialWarnings?: DisciplinaryWarningRow[];
   initialComplianceFilter?: ComplianceFilter;
   highlightMissingOnly?: boolean;
 }) {
-  const weekOptions = buildWeekOptions(todayEthYmd, reports);
+  const weekOptions = buildWeekOptions(todayEthYmd, reports, {
+    windowConfig,
+    now: nowIso ? new Date(nowIso) : undefined,
+  });
   const monthOptions = buildMonthOptions(todayEthYmd, reports);
 
   const [selectedWeekKey, setSelectedWeekKey] = useState(
@@ -74,7 +82,7 @@ export function StaffSubmissionTracker({
   const [selectedMonthKey, setSelectedMonthKey] = useState(
     monthOptions[0]?.key || ""
   );
-  const [roleScope, setRoleScope] = useState<"staff" | "all">("staff");
+  const [roleScope, setRoleScope] = useState<"staff" | "all">("all");
   const [complianceFilter, setComplianceFilter] =
     useState<ComplianceFilter>(initialComplianceFilter);
   const [departmentFilter, setDepartmentFilter] = useState("all");
@@ -112,7 +120,10 @@ export function StaffSubmissionTracker({
           member.id,
           "weekly",
           activeWeek.start,
-          activeWeek.end
+          activeWeek.end,
+          activeWeek.cycleStartIso && activeWeek.cycleEndIso
+            ? { startIso: activeWeek.cycleStartIso, endIso: activeWeek.cycleEndIso }
+            : undefined
         )
       : null;
     const monthlyReport = activeMonth

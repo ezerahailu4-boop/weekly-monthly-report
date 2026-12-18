@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { getPortalSettings, getCompanySettings } from "@/lib/portalSettings";
 import { getWarningsList } from "@/lib/warnings";
-import { ETHIOPIA_TIMEZONE } from "@/lib/windowSchedule";
+import { ETHIOPIA_TIMEZONE, getCurrentWindowCycleBounds } from "@/lib/windowSchedule";
 import { getWeekBounds, getMonthBounds } from "@/lib/compliancePeriods";
 import { AdminUserManagement, type CompanyOption, type TeamMember } from "@/components/AdminUserManagement";
 import { AdminCompanies } from "@/components/AdminCompanies";
@@ -247,21 +247,32 @@ export default async function AdminPage({
     timeZone: ETHIOPIA_TIMEZONE,
   }).format(new Date());
 
-  // Compute overdue staff for current week + month
+  // Compute overdue staff for current week (including open window cycle) + month
   const currentWeekBounds = getWeekBounds(todayEthDate);
   const currentMonthBounds = getMonthBounds(todayEthDate.slice(0, 7));
+  const currentWeekCycle = getCurrentWindowCycleBounds(settings);
+  const cycleStartMs = new Date(currentWeekCycle.startIso).getTime();
+  const cycleEndMs = new Date(currentWeekCycle.endIso).getTime();
   const submittedSet = new Set(
     allReports
       .filter((r) => r.status === "submitted" || r.status === "reviewed")
-      .filter(
-        (r) =>
-          (r.report_type === "weekly" &&
+      .filter((r) => {
+        if (r.report_type === "weekly") {
+          if (
             r.period_start <= currentWeekBounds.end &&
-            r.period_end >= currentWeekBounds.start) ||
-          (r.report_type === "monthly" &&
-            r.period_start <= currentMonthBounds.end &&
-            r.period_end >= currentMonthBounds.start)
-      )
+            r.period_end >= currentWeekBounds.start
+          ) {
+            return true;
+          }
+          const tsMs = new Date(r.submitted_at || r.created_at).getTime();
+          return Number.isFinite(tsMs) && tsMs >= cycleStartMs && tsMs <= cycleEndMs;
+        }
+        return (
+          r.report_type === "monthly" &&
+          r.period_start <= currentMonthBounds.end &&
+          r.period_end >= currentMonthBounds.start
+        );
+      })
       .map((r) => `${r.user_id}:${r.report_type}`)
   );
   const overdueList: OverdueEntry[] = teamList
@@ -608,7 +619,7 @@ export default async function AdminPage({
             <OverdueAlertsPanel
               initialOverdue={overdueList}
               telegramConfigured={!!settings.telegram_bot_token}
-              weekLabel={`${currentWeekBounds.start} – ${currentWeekBounds.end}`}
+              weekLabel={`${currentWeekCycle.startYmd} – ${currentWeekCycle.endYmd}`}
               monthLabel={currentMonthBounds.start.slice(0, 7)}
             />
 
@@ -624,6 +635,15 @@ export default async function AdminPage({
               reports={allReports}
               taskStats={taskStats}
               todayEthYmd={todayEthDate}
+              nowIso={new Date().toISOString()}
+              windowConfig={{
+                window_mode: settings.window_mode,
+                open_day: settings.open_day,
+                open_time: settings.open_time,
+                close_day: settings.close_day,
+                close_time: settings.close_time,
+                timezone: settings.timezone,
+              }}
               telegramBotConfigured={!!settings.telegram_bot_token}
               initialWarnings={allWarnings}
             />
