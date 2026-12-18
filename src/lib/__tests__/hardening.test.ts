@@ -22,8 +22,8 @@ describe("hardening workflows", () => {
     sqlMock.mockResolvedValueOnce([
       {
         id: "user-1",
-        full_name: "Abebe Tadesse",
-        email: "abebe@yetaf-holding.com",
+        full_name: "Employee Name",
+        email: "employee@example.com",
         department: "Operations",
         excused_from: "2026-12-01",
         excused_until: "2026-12-10",

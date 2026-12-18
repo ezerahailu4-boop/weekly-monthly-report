@@ -8,7 +8,6 @@ import {
   IconArrowLeft,
   IconCheck,
   IconClock,
-  IconFileText,
   IconPlus,
   IconSave,
   IconTrash,
@@ -196,60 +195,6 @@ export default function NewWeeklyReportPage({ userName }: { userName: string }) 
     }
   }
 
-  function loadSampleWeeklyData() {
-    const today = new Date();
-    const lastWeek = new Date(Date.now() - 6 * 86400000);
-    const sample: WeeklyReportData = {
-      reportingWeekFrom: lastWeek.toISOString().slice(0, 10),
-      reportingWeekTo: today.toISOString().slice(0, 10),
-      preparedBy: userName,
-      executiveSummary:
-        "1. Completed Q4 distribution logistics turnaround 1.5 days ahead of schedule.\n2. Subsidiary fleet uptime reached 98.4%, exceeding the 95% target.\n3. Fuel price volatility continues to require active freight indexing and board tariff review.",
-      kpiRows: [
-        {
-          kpi: "Subsidiary fleet operational uptime",
-          target: "95%",
-          performance: "98.4%",
-          percentAchievement: "104%",
-          remark: "Exceeded target through preventative weekend maintenance schedule.",
-        },
-        {
-          kpi: "Key commercial contract renewals",
-          target: "10",
-          performance: "9",
-          percentAchievement: "90%",
-          remark: "1 agreement awaiting final legal review next Monday.",
-        },
-        {
-          kpi: "Weekly corporate collection velocity",
-          target: "$450,000",
-          performance: "$480,000",
-          percentAchievement: "107%",
-          remark: "Early payments received from two primary corporate accounts.",
-        },
-      ],
-      incompleteRows: [
-        {
-          activity: "Finalize warehouse safety and environmental certification audit",
-          reason:
-            "Inspector visit postponed by municipal regulator; rescheduled to Tuesday next week.",
-        },
-      ],
-      challenges:
-        "Port customs clearance delays on imported spare parts. Operations team has initiated expedited pre-clearance with local shipping agents.",
-      prioritiesNextWeek:
-        "1. Finalize Q4 capital expenditure budget reviews with holding finance committee.\n2. Complete delayed ISO compliance inspection.\n3. Roll out standardized digital reporting across remaining regional business units.",
-      supportRequired:
-        "Formal executive signoff from the Holding Investment Committee for the regional distribution center lease renewal.",
-    };
-    setData(sample);
-    try {
-      localStorage.setItem("yetta_weekly_draft", JSON.stringify(sample));
-    } catch {
-      // ignore
-    }
-  }
-
   return (
     <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8 pb-32">
       {/* Navigation & Header */}
@@ -271,16 +216,6 @@ export default function NewWeeklyReportPage({ userName }: { userName: string }) 
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={loadSampleWeeklyData}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted transition-colors shadow-2xs"
-            title="Populate form with official sample data"
-          >
-            <IconFileText size={13} className="text-muted-foreground" />
-            Fill Sample Template
-          </button>
-
           {lastSaved && (
             <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground bg-muted px-2.5 py-1 rounded-full border border-border">
               <IconClock size={12} className="text-accent" />

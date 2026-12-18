@@ -69,14 +69,6 @@ async function main() {
     "admin"
   );
 
-  await upsertUser(
-    "operations@yetaf-holding.com",
-    "STAFF_SEED_PASSWORD",
-    "Abebe Tadesse (Ops Lead)",
-    "Operations & Logistics",
-    "employee"
-  );
-
   // 2. Also keep backwards-compatible aliases so previous logins also work
   await upsertUser(
     "ceo@yetta-holding.com",
@@ -92,14 +84,6 @@ async function main() {
     "Executive Administrator",
     "Executive Management",
     "admin"
-  );
-
-  await upsertUser(
-    "operations@yetta-holding.com",
-    "STAFF_SEED_PASSWORD",
-    "Abebe Tadesse (Ops Lead)",
-    "Operations & Logistics",
-    "employee"
   );
 
   console.log("All YETAF HOLDING accounts provisioned successfully!");

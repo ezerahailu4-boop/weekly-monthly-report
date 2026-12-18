@@ -8,7 +8,6 @@ import {
   IconArrowLeft,
   IconCheck,
   IconClock,
-  IconFileText,
   IconPlus,
   IconSave,
   IconTrash,
@@ -136,72 +135,6 @@ export default function NewMonthlyReportPage({ userName }: { userName: string })
     }
   }
 
-  function loadSampleMonthlyData() {
-    const today = new Date();
-    const firstOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-    const startStr = firstOfMonth.toISOString().slice(0, 10);
-    const endStr = today.toISOString().slice(0, 10);
-
-    setPeriodStart(startStr);
-    setPeriodEnd(endStr);
-
-    const sample: MonthlyReportData = {
-      preparedBy: userName,
-      statusOfDirections:
-        "1. Executive Committee mandated restructuring of subsidiary warehousing logistics: 100% completed with revised operational SLAs.\n2. Treasury requirement to hedge FX exposure: Treasury committee approved hedging policy on October 14th.\n3. IT security posture hardening: Multi-factor authentication rolled out to 100% of corporate accounts.",
-      executiveSummary:
-        "During the reporting month, the division sustained strong operational momentum, recording an aggregate throughput growth of 14.2% month-on-month. Capital expenditures remained within the approved Q4 allocation at 92% budget utilization. Strategic vendor agreements were consolidated, delivering annualized operational savings of approximately $340,000 across holding entities.",
-      goalRows: [
-        {
-          plannedActivity: "Consolidate regional supply chain contracts",
-          kpi: "Signed Master Service Agreements",
-          target: "5",
-          actualPerformance: "5",
-          percentage: "100%",
-          remarks: "Successfully executed with Tier-1 freight partners.",
-        },
-        {
-          plannedActivity: "Subsidiary enterprise resource planning (ERP) rollout",
-          kpi: "Core finance modules deployed",
-          target: "3 entities",
-          actualPerformance: "2 entities",
-          percentage: "67%",
-          remarks: "Final entity data migration scheduled for completion mid next month.",
-        },
-        {
-          plannedActivity: "Working capital optimization program",
-          kpi: "Days Sales Outstanding (DSO)",
-          target: "42 days",
-          actualPerformance: "38 days",
-          percentage: "110%",
-          remarks: "DSO reduced by 4 days via automated invoice follow-up workflows.",
-        },
-      ],
-      additionalActivitiesPerformed:
-        "1. Completed emergency generator fuel reserve upgrade at Central Hub.\n2. Conducted cross-functional health and safety refresher training for 45 logistics supervisors.",
-      activitiesPlannedNotExecuted:
-        "1. Implementation of secondary warehouse barcode scanning system: Vendor hardware shipment delayed by 10 days; now rescheduled for early next month.",
-      challengeEncountered:
-        "Port customs clearance lead times increased due to new maritime documentation requirements.",
-      actionTaken:
-        "Engaged certified freight clearing agent on retainer and instituted 48-hour pre-manifest lodgment.",
-      supportAndFollowUp:
-        "Conducted bi-weekly performance tracking sessions with subsidiary department heads and monitored fuel consumption variance weekly.",
-      focusAreasNextMonth:
-        "1. Finalize ERP rollout across remaining subsidiaries.\n2. Conclude annual supplier contract renegotiations to secure bulk purchasing discounts.\n3. Present FY2027 capital expenditure request to the Board of Directors.",
-    };
-
-    setData(sample);
-    try {
-      localStorage.setItem(
-        "yetta_monthly_draft",
-        JSON.stringify({ data: sample, periodStart: startStr, periodEnd: endStr })
-      );
-    } catch {
-      // ignore
-    }
-  }
-
   return (
     <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8 pb-32">
       {/* Navigation & Header */}
@@ -223,16 +156,6 @@ export default function NewMonthlyReportPage({ userName }: { userName: string })
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={loadSampleMonthlyData}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted transition-colors shadow-2xs"
-            title="Populate form with official sample data"
-          >
-            <IconFileText size={13} className="text-muted-foreground" />
-            Fill Sample Template
-          </button>
-
           {lastSaved && (
             <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground bg-muted px-2.5 py-1 rounded-full border border-border">
               <IconClock size={12} className="text-accent" />

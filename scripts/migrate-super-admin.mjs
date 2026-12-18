@@ -114,47 +114,6 @@ async function main() {
     console.log(`[VERIFIED] Admin account verified: ${adminEmail} (password preserved)`);
   }
 
-  // 5. Seed sample Department Employee account
-  const staffEmail = "operations@yetaf-holding.com";
-  const existingStaff = await sql`SELECT id FROM users WHERE email = ${staffEmail};`;
-
-  if (existingStaff.length === 0) {
-    const { password: staffPassword, source } = getSeedPassword("STAFF_SEED_PASSWORD");
-    const staffHash = await bcrypt.hash(staffPassword, 10);
-    await sql`
-      INSERT INTO users (email, password_hash, full_name, department, role)
-      VALUES (
-        ${staffEmail},
-        ${staffHash},
-        'Abebe Tadesse (Ops Lead)',
-        'Operations & Logistics',
-        'employee'
-      );
-    `;
-    console.log(`[SEED] Created Staff Member: ${staffEmail}`);
-    console.log(`[CREDENTIAL - ONE-TIME DISPLAY] Staff Password (${source}): ${staffPassword}`);
-  } else if (process.env.STAFF_SEED_PASSWORD?.trim()) {
-    const staffHash = await bcrypt.hash(process.env.STAFF_SEED_PASSWORD.trim(), 10);
-    await sql`
-      UPDATE users
-      SET role = 'employee',
-          password_hash = ${staffHash},
-          full_name = 'Abebe Tadesse (Ops Lead)',
-          department = 'Operations & Logistics'
-      WHERE email = ${staffEmail};
-    `;
-    console.log(`[UPDATE] Updated Staff password from STAFF_SEED_PASSWORD: ${staffEmail}`);
-  } else {
-    await sql`
-      UPDATE users
-      SET role = 'employee',
-          full_name = 'Abebe Tadesse (Ops Lead)',
-          department = 'Operations & Logistics'
-      WHERE email = ${staffEmail};
-    `;
-    console.log(`[VERIFIED] Staff account verified: ${staffEmail} (password preserved)`);
-  }
-
   console.log("Migration complete!");
 }
 
